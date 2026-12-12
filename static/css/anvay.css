@@ -823,6 +823,137 @@ code {
   }
 }
 
+/* Mobile-First Responsive Polish */
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.border-md-end {
+  border-bottom: 1px solid #e4efe8;
+  padding-bottom: 1rem;
+}
+
+@media (min-width: 768px) {
+  .border-md-end {
+    border-bottom: none;
+    padding-bottom: 0;
+    border-right: 1px solid #e4efe8;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .navbar-anvay .navbar-collapse {
+    margin-top: 0.65rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .navbar-anvay .nav-link {
+    padding: 0.55rem 0.85rem;
+    margin-bottom: 0.15rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  main.container {
+    padding-left: 0.9rem;
+    padding-right: 0.9rem;
+  }
+  .form-control,
+  .form-select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .form-control-sm,
+  .form-select-sm {
+    font-size: 14px;
+    min-height: 36px;
+  }
+  .btn {
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn-sm {
+    min-height: 34px;
+  }
+  #anvayMapCanvas {
+    height: 330px !important;
+  }
+  #landingMapCanvas {
+    height: 240px !important;
+  }
+  .gardener-map-list {
+    max-height: 360px !important;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .hero-botanical {
+    border-radius: 1.1rem;
+    padding: 1.35rem !important;
+  }
+  .hero-botanical h1,
+  .hero-botanical .display-5,
+  .hero-botanical .display-6 {
+    font-size: 1.6rem;
+    line-height: 1.24;
+  }
+  .hero-botanical .lead {
+    font-size: 0.96rem;
+  }
+  .card-anvay {
+    border-radius: 0.95rem;
+  }
+  .product-img-wrap {
+    height: 185px;
+  }
+  .kpi-card .fs-2 {
+    font-size: 1.45rem !important;
+  }
+  .order-stepper {
+    margin: 1.1rem 0;
+  }
+  .order-stepper::before {
+    top: 16px;
+    left: 11%;
+    right: 11%;
+  }
+  .order-step-circle {
+    width: 34px;
+    height: 34px;
+    font-size: 0.85rem;
+  }
+  .order-step .small {
+    font-size: 0.72rem;
+  }
+  .chatbot-fab {
+    width: 52px;
+    height: 52px;
+    bottom: 16px;
+    right: 16px;
+    font-size: 1.3rem;
+  }
+  .chatbot-drawer {
+    left: 12px;
+    right: 12px;
+    bottom: 78px;
+    width: auto;
+    max-width: none;
+  }
+  .chatbot-messages {
+    height: min(46vh, 260px);
+  }
+  .coin-roll-stage {
+    width: 210px;
+  }
+  .table td, .table th {
+    font-size: 0.85rem;
+    padding: 0.55rem 0.5rem;
+  }
+}
+
 @media print {
   .no-print,
   .navbar,

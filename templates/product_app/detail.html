@@ -14,7 +14,7 @@
 <div class="card-anvay p-4 mb-5">
   <div class="row g-4 align-items-center">
     <div class="col-md-5">
-      <div class="rounded-4 overflow-hidden bg-light d-flex align-items-center justify-content-center" style="min-height:320px;">
+      <div class="rounded-4 overflow-hidden bg-light d-flex align-items-center justify-content-center" style="min-height:220px;">
         {% if product.p_image %}
           <img src="{{ product.p_image.url }}" alt="{{ product.p_name }}" class="img-fluid w-100" style="max-height:360px; object-fit:cover;">
         {% else %}
@@ -65,16 +65,16 @@
         {% if product.p_stock > 0 %}
           <form method="post" action="{% url 'add_to_cart' product.p_id %}" class="row g-2 align-items-end needs-validation">
             {% csrf_token %}
-            <div class="col-auto">
+            <div class="col-4 col-sm-auto">
               <label class="form-label small fw-semibold mb-1">Qty</label>
-              <input type="number" name="quantity" value="1" min="1" max="{{ product.p_stock }}" class="form-control" style="width:90px;" required>
+              <input type="number" name="quantity" value="1" min="1" max="{{ product.p_stock }}" class="form-control" style="max-width:95px;" required>
             </div>
-            <div class="col-auto">
+            <div class="col-8 col-sm-auto d-grid">
               <button type="submit" class="btn btn-outline-anvay btn-lg">
                 <i class="bi bi-cart-plus me-1"></i>Add to Cart
               </button>
             </div>
-            <div class="col-auto">
+            <div class="col-12 col-sm-auto d-grid">
               <button type="submit" formaction="{% url 'buy_now' product.p_id %}" class="btn btn-anvay btn-lg">
                 <i class="bi bi-lightning-charge me-1"></i>Buy Now
               </button>

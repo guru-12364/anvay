@@ -3,7 +3,7 @@
 {% block title %}Payment Receipt #{{ payment.pay_id }} — Anvay{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
   <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
   <div class="d-flex gap-2">
     <button onclick="window.print()" class="btn btn-outline-anvay btn-sm"><i class="bi bi-printer me-1"></i>Print Receipt</button>
@@ -12,12 +12,12 @@
 </div>
 
 <div class="card-anvay p-4 p-md-5 mx-auto" style="max-width:820px;">
-  <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 border-bottom pb-4 mb-4">
     <div>
       <h2 class="fw-bold text-success mb-1"><i class="bi bi-flower1 me-2"></i>ANVAY</h2>
       <div class="small text-muted">Online Plant Nursery &amp; Gardening Services Platform</div>
     </div>
-    <div class="text-end">
+    <div class="text-sm-end">
       <span class="badge {% if payment.pay_status == 'Paid' %}bg-success{% else %}bg-warning text-dark{% endif %} mb-2">{{ payment.pay_status|upper }}</span>
       <h4 class="fw-bold mb-0">PAYMENT RECEIPT</h4>
       <div class="small text-muted">Receipt No: {% if payment.meta %}{{ payment.meta.receipt_no }}{% else %}REC-{{ payment.pay_id }}{% endif %}</div>
