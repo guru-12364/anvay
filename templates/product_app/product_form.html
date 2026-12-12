@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ mode }} Product — Anvay{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card-anvay p-4 p-md-5">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="fw-bold mb-0">{{ mode }} Plant / Supply / Service</h3>
+        <a href="{% if current_role == 'Admin' %}{% url 'admin_product_approvals' %}{% else %}{% url 'gardener_products' %}{% endif %}" class="btn btn-sm btn-outline-secondary">Back</a>
+      </div>
+      {% if mode == 'Add' %}
+        <div class="alert alert-info small">
+          New listings are saved with <strong>Pending Approval</strong> status until reviewed by an Admin.
+        </div>
+      {% endif %}
+
+      <form method="post" enctype="multipart/form-data" class="needs-validation">
+        {% csrf_token %}
+        <div class="row g-3">
+          {% for field in form %}
+            <div class="{% if field.name == 'p_description' or field.name == 'p_image' %}col-12{% else %}col-md-6{% endif %}">
+              <label class="form-label fw-semibold">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}
+                <div class="text-danger small mt-1">{{ field.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+        <div class="mt-4">
+          <button type="submit" class="btn btn-anvay btn-lg">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

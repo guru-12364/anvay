@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.p_name }} — Anvay{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'landing' %}">Home</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'product_catalog' %}">Catalog</a></li>
+    <li class="breadcrumb-item active">{{ product.p_name }}</li>
+  </ol>
+</nav>
+
+<div class="card-anvay p-4 mb-5">
+  <div class="row g-4 align-items-center">
+    <div class="col-md-5">
+      <div class="rounded-4 overflow-hidden bg-light d-flex align-items-center justify-content-center" style="min-height:320px;">
+        {% if product.p_image %}
+          <img src="{{ product.p_image.url }}" alt="{{ product.p_name }}" class="img-fluid w-100" style="max-height:360px; object-fit:cover;">
+        {% else %}
+          <i class="bi bi-flower1 display-1 text-success"></i>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-md-7">
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <span class="badge badge-botanical px-3 py-2">{{ product.p_category }}</span>
+        {% if not product.is_approved %}
+          <span class="badge bg-warning text-dark px-3 py-2">Pending Admin Approval</span>
+        {% endif %}
+        {% if product.p_stock > 0 %}
+          <span class="badge bg-success-subtle text-success px-3 py-2">{{ product.p_stock }} Available</span>
+        {% else %}
+          <span class="badge bg-danger-subtle text-danger px-3 py-2">Out of Stock</span>
+        {% endif %}
+        {% if avg_rating %}
+          <span class="badge bg-warning-subtle text-dark px-3 py-2">
+            <i class="bi bi-star-fill text-warning me-1"></i>{{ avg_rating|floatformat:1 }} ({{ review_count }})
+          </span>
+        {% endif %}
+      </div>
+
+      <h1 class="fw-bold mb-2">{{ product.p_name }}</h1>
+      <div class="fs-2 fw-bold text-success mb-3">₹{{ product.p_price }}</div>
+
+      <div class="p-3 rounded-3 bg-light border mb-3">
+        <h6 class="fw-bold mb-1"><i class="bi bi-sun text-warning me-1"></i>Plant Care &amp; Description</h6>
+        <p class="mb-0 text-muted">{{ product.p_description }}</p>
+      </div>
+
+      <div class="p-3 rounded-3 border mb-4">
+        <div class="fw-bold">
+          <i class="bi bi-shop text-success me-1"></i>{{ product.g_id.g_business_name }}
+          {% if nursery_verified %}
+            <span class="badge bg-success ms-1"><i class="bi bi-patch-check-fill"></i> Verified</span>
+          {% endif %}
+        </div>
+        <div class="small text-muted mt-1">
+          Grower: {{ product.g_id.g_name }} &bull; Location: {{ product.g_id.g_addrs }}
+          {% if product.g_id.g_gst_no %}&bull; GSTIN: {{ product.g_id.g_gst_no }}{% endif %}
+        </div>
+      </div>
+
+      {% if current_role == 'Customer' and product.is_approved %}
+        {% if product.p_stock > 0 %}
+          <form method="post" action="{% url 'add_to_cart' product.p_id %}" class="row g-2 align-items-end needs-validation">
+            {% csrf_token %}
+            <div class="col-auto">
+              <label class="form-label small fw-semibold mb-1">Qty</label>
+              <input type="number" name="quantity" value="1" min="1" max="{{ product.p_stock }}" class="form-control" style="width:90px;" required>
+            </div>
+            <div class="col-auto">
+              <button type="submit" class="btn btn-outline-anvay btn-lg">
+                <i class="bi bi-cart-plus me-1"></i>Add to Cart
+              </button>
+            </div>
+            <div class="col-auto">
+              <button type="submit" formaction="{% url 'buy_now' product.p_id %}" class="btn btn-anvay btn-lg">
+                <i class="bi bi-lightning-charge me-1"></i>Buy Now
+              </button>
+            </div>
+          </form>
+        {% else %}
+          <button class="btn btn-secondary btn-lg" disabled>Currently Out of Stock</button>
+        {% endif %}
+      {% elif not current_user %}
+        <a href="{% url 'login_role' 'Customer' %}" class="btn btn-anvay btn-lg">Sign In as Customer to Order</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Reviews Section -->
+<div class="row g-4 mb-5">
+  <div class="col-lg-7">
+    <div class="card-anvay p-4 h-100">
+      <h4 class="fw-bold mb-3">Customer Reviews ({{ review_count }})</h4>
+      {% for r in reviews %}
+        <div class="border-bottom pb-3 mb-3">
+          <div class="d-flex justify-content-between">
+            <strong>{{ r.customer.c_name }}</strong>
+            <span class="text-warning fw-bold"><i class="bi bi-star-fill"></i> {{ r.rating }}/5</span>
+          </div>
+          <p class="small text-muted mb-1">{{ r.comment }}</p>
+          <small class="text-muted">{{ r.created_at|date:"M d, Y" }}</small>
+        </div>
+      {% empty %}
+        <p class="text-muted mb-0">No reviews yet. Be the first to review {{ product.p_name }}!</p>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card-anvay p-4 h-100">
+      <h5 class="fw-bold mb-3">{% if my_review %}Update Your Review{% else %}Write a Review{% endif %}</h5>
+      {% if current_role == 'Customer' and product.is_approved %}
+        <form method="post" action="{% url 'add_product_review' product.p_id %}" class="needs-validation">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Rating</label>
+            <select name="rating" class="form-select" required>
+              {% for star in "54321" %}
+                <option value="{{ star }}" {% if my_review and my_review.rating|stringformat:"s" == star %}selected{% endif %}>{{ star }} Star(s)</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Your Experience</label>
+            <textarea name="comment" class="form-control" rows="3" minlength="5" maxlength="250" required placeholder="Share foliage quality, packaging & care notes (5-250 chars)...">{{ my_review.comment|default:'' }}</textarea>
+          </div>
+          <button type="submit" class="btn btn-anvay">Submit Review</button>
+        </form>
+      {% else %}
+        <p class="small text-muted mb-0">Sign in as a Customer to leave a rating and review.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if related_products %}
+<h4 class="fw-bold mb-3">More in {{ product.p_category }}</h4>
+<div class="row g-4">
+  {% for rp in related_products %}
+    <div class="col-sm-6 col-lg-3">
+      <div class="card-anvay card-anvay-hover h-100">
+        <a href="{% url 'product_detail' rp.p_id %}" class="product-img-wrap">
+          {% if rp.p_image %}
+            <img src="{{ rp.p_image.url }}" alt="{{ rp.p_name }}">
+          {% endif %}
+        </a>
+        <div class="p-3">
+          <h6 class="fw-bold mb-1">{{ rp.p_name }}</h6>
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-success">₹{{ rp.p_price }}</span>
+            <a href="{% url 'product_detail' rp.p_id %}" class="btn btn-sm btn-outline-anvay">View</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

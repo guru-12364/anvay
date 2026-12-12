@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Payment Verified — Anvay{% endblock %}
+
+{% block extra_css %}
+<meta http-equiv="refresh" content="3;url={{ target_url }}">
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+  <div class="col-md-7 col-lg-6">
+    <div class="card-anvay p-4 p-md-5 text-center shadow-lg border-0">
+      <div class="mb-3">
+        <span class="badge bg-success px-3 py-2">
+          <i class="bi bi-patch-check-fill me-1"></i>PAYMENT AUTHORIZED &amp; VERIFIED
+        </span>
+      </div>
+
+      <div class="coin-roll-box mb-4">
+        <div class="coin-roll-stage" aria-hidden="true">
+          <div class="coin-ground-shadow"></div>
+          <div class="coin-mover">
+            <div class="anvay-gold-coin">₹</div>
+          </div>
+          <div class="coin-roll-rail">
+            <div class="coin-roll-fill"></div>
+          </div>
+        </div>
+        <h3 class="fw-bold text-success mb-2">Payment Successful!</h3>
+        {% if payment %}
+          <p class="small text-muted mb-2">
+            Order <strong>#{{ payment.o_id_id }}</strong> ({{ payment.o_id.p_id.p_name }}) &bull;
+            Paid <strong>₹{{ payment.pay_amount }}</strong> via <strong>{{ payment.pay_method }}</strong>
+          </p>
+          {% if payment.meta and payment.meta.razorpay_payment_id %}
+            <div class="small text-muted mb-3">
+              Gateway Ref: <code>{{ payment.meta.razorpay_payment_id }}</code>
+            </div>
+          {% endif %}
+        {% else %}
+          <p class="small text-muted mb-3">
+            Your orders and payment records have been verified and saved securely.
+          </p>
+        {% endif %}
+
+        <span class="coin-countdown-pill">
+          <i class="bi bi-clock-history text-success"></i>
+          Redirecting to your {{ target_label }} in <span id="verifiedCountdownSec" class="text-success">3</span> seconds...
+        </span>
+      </div>
+
+      <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+        <a href="{{ target_url }}" class="btn btn-anvay px-4">
+          <i class="bi bi-receipt me-2"></i>View {{ target_label }} Now
+        </a>
+        <a href="{% url 'customer_orders' %}" class="btn btn-outline-anvay px-4">
+          <i class="bi bi-box-seam me-2"></i>My Orders
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const secEl = document.getElementById('verifiedCountdownSec');
+  let remaining = 3;
+  const targetUrl = "{{ target_url|escapejs }}";
+  const timer = setInterval(() => {
+    remaining -= 1;
+    if (secEl) secEl.textContent = Math.max(remaining, 0);
+    if (remaining <= 0) {
+      clearInterval(timer);
+      window.location.href = targetUrl;
+    }
+  }, 1000);
+});
+</script>
+{% endblock %}

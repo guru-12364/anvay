@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Users — Anvay Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-0">User Management &amp; Verification</h2>
+    <p class="text-muted mb-0">Verify, edit, or remove Gardener and Customer accounts.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'admin_create_user' 'Gardener' %}" class="btn btn-anvay"><i class="bi bi-plus-circle me-1"></i>Add Gardener</a>
+    <a href="{% url 'admin_create_user' 'Customer' %}" class="btn btn-outline-anvay"><i class="bi bi-person-plus me-1"></i>Add Customer</a>
+    <form method="get" class="d-flex gap-2">
+      <input type="text" name="q" value="{{ search }}" class="form-control" placeholder="Search name, login ID, email...">
+      <button class="btn btn-anvay" type="submit">Search</button>
+    </form>
+  </div>
+</div>
+
+<div class="card-anvay p-4 mb-4">
+  <h5 class="fw-bold mb-3"><i class="bi bi-tree text-success me-2"></i>Gardeners &amp; Nurseries ({{ gardener_rows|length }})</h5>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>ID</th><th>Nursery</th><th>Owner / Login ID</th><th>GST No</th><th>Email / Phone</th><th>Products</th><th>Status</th><th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in gardener_rows %}
+          {% with g=row.obj %}
+          <tr>
+            <td>#{{ g.g_id }}</td>
+            <td class="fw-semibold">{{ g.g_business_name }}</td>
+            <td>{{ g.g_name }} <br><code>{{ g.g_login_id }}</code></td>
+            <td>{{ g.g_gst_no|default:"—" }}</td>
+            <td class="small">{{ g.g_email }}<br>{{ g.g_phone }}</td>
+            <td>{{ row.product_count }}</td>
+            <td>
+              {% if row.is_verified %}
+                <span class="badge bg-success">Verified</span>
+              {% else %}
+                <span class="badge bg-warning text-dark">Unverified</span>
+              {% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              <form method="post" action="{% url 'admin_verify_user' 'Gardener' g.g_id %}" class="d-inline">
+                {% csrf_token %}
+                <button class="btn btn-sm {% if row.is_verified %}btn-outline-secondary{% else %}btn-anvay{% endif %}" type="submit">
+                  {% if row.is_verified %}Unverify{% else %}Verify{% endif %}
+                </button>
+              </form>
+              <a href="{% url 'admin_edit_user' 'Gardener' g.g_id %}" class="btn btn-sm btn-outline-primary">Edit</a>
+              <form method="post" action="{% url 'admin_delete_user' 'Gardener' g.g_id %}" class="d-inline" onsubmit="return confirm('Delete Gardener {{ g.g_business_name }} and all their products?');">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endwith %}
+        {% empty %}
+          <tr><td colspan="8" class="text-center text-muted py-3">No gardeners found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card-anvay p-4">
+  <h5 class="fw-bold mb-3"><i class="bi bi-people text-success me-2"></i>Customers ({{ customer_rows|length }})</h5>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>ID</th><th>Name / Login ID</th><th>Email / Phone</th><th>Address</th><th>Orders</th><th>Status</th><th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in customer_rows %}
+          {% with c=row.obj %}
+          <tr>
+            <td>#{{ c.c_id }}</td>
+            <td>{{ c.c_name }}<br><code>{{ c.c_login_id }}</code></td>
+            <td class="small">{{ c.c_email }}<br>{{ c.c_phone }}</td>
+            <td class="small">{{ c.c_addrs }}</td>
+            <td>{{ row.order_count }}</td>
+            <td>
+              {% if row.is_verified %}
+                <span class="badge bg-success">Verified</span>
+              {% else %}
+                <span class="badge bg-warning text-dark">Unverified</span>
+              {% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              <form method="post" action="{% url 'admin_verify_user' 'Customer' c.c_id %}" class="d-inline">
+                {% csrf_token %}
+                <button class="btn btn-sm {% if row.is_verified %}btn-outline-secondary{% else %}btn-anvay{% endif %}" type="submit">
+                  {% if row.is_verified %}Unverify{% else %}Verify{% endif %}
+                </button>
+              </form>
+              <a href="{% url 'admin_edit_user' 'Customer' c.c_id %}" class="btn btn-sm btn-outline-primary">Edit</a>
+              <form method="post" action="{% url 'admin_delete_user' 'Customer' c.c_id %}" class="d-inline" onsubmit="return confirm('Delete Customer {{ c.c_name }}?');">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endwith %}
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-3">No customers found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

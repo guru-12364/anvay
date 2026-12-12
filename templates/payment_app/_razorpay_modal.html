@@ -1,0 +1,73 @@
+<div class="modal fade" id="anvayRazorpayModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg overflow-hidden rounded-4">
+      <div class="p-3 text-white d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #1b4332, #2d6a4f);">
+        <div>
+          <h5 class="mb-0 fw-bold"><i class="bi bi-shield-check me-2"></i>Razorpay Test Checkout</h5>
+          <small class="opacity-75">Anvay Nursery &amp; Gardening &bull; Order <span id="rzpSimOrderId"></span></small>
+        </div>
+        <div class="text-end">
+          <div class="fs-5 fw-bold" id="rzpSimAmount">₹0.00</div>
+          <span class="badge bg-warning text-dark">TEST MODE</span>
+        </div>
+      </div>
+
+      <div class="modal-body p-4">
+        <div id="rzpSimError" class="alert alert-danger d-none small py-2"></div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small text-muted">Payment Method</label>
+          <select id="rzpModalMethodSelect" class="form-select">
+            <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
+            <option value="Card">Debit / Credit Card</option>
+            <option value="NetBanking">Net Banking</option>
+          </select>
+        </div>
+
+        <div id="rzpPanel_UPI" class="rzp-method-panel">
+          <label class="form-label fw-semibold">UPI ID / VPA</label>
+          <div class="input-group mb-2">
+            <input type="text" id="rzpUpiId" class="form-control" value="success@razorpay" placeholder="e.g. yourname@okicici">
+            <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('rzpUpiId').value='success@razorpay'">Test VPA</button>
+          </div>
+          <small class="text-muted">Use <code>success@razorpay</code> or any valid UPI ID to simulate instant UPI confirmation.</small>
+        </div>
+
+        <div id="rzpPanel_Card" class="rzp-method-panel d-none">
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Card Number</label>
+            <input type="text" id="rzpCardNumber" class="form-control" value="4111 1111 1111 1111" maxlength="19" placeholder="4111 1111 1111 1111">
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Expiry (MM/YY)</label>
+              <input type="text" id="rzpCardExpiry" class="form-control" value="12/29" maxlength="5" placeholder="MM/YY">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">CVV</label>
+              <input type="password" id="rzpCardCvv" class="form-control" value="123" maxlength="4" placeholder="123">
+            </div>
+          </div>
+        </div>
+
+        <div id="rzpPanel_NetBanking" class="rzp-method-panel d-none">
+          <label class="form-label fw-semibold">Select Bank</label>
+          <select id="rzpBankSelect" class="form-select">
+            <option value="HDFC Bank">HDFC Bank</option>
+            <option value="State Bank of India">State Bank of India (SBI)</option>
+            <option value="ICICI Bank">ICICI Bank</option>
+            <option value="Axis Bank">Axis Bank</option>
+            <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-footer bg-light d-flex justify-content-between">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" id="rzpConfirmSimulatedPayBtn" class="btn btn-anvay">
+          <i class="bi bi-check-circle me-1"></i>Authorize Test Payment
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

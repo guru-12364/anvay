@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*.sqlite3
+db.sqlite3
+.env
+staticfiles/
+media/chatbot_uploads/
+media/products/leaf*.png
+*.log
+.vscode/
+.idea/

@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Product Approvals — Anvay Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-0">Product Approval Queue</h2>
+    <p class="text-muted mb-0">Review nursery submissions, toggle visibility, or remove inappropriate listings.</p>
+  </div>
+  <div class="btn-group">
+    <a href="?status=all" class="btn btn-sm {% if status_filter == 'all' %}btn-anvay{% else %}btn-outline-anvay{% endif %}">All</a>
+    <a href="?status=pending" class="btn btn-sm {% if status_filter == 'pending' %}btn-anvay{% else %}btn-outline-anvay{% endif %}">Pending ({{ pending_count }})</a>
+    <a href="?status=approved" class="btn btn-sm {% if status_filter == 'approved' %}btn-anvay{% else %}btn-outline-anvay{% endif %}">Approved ({{ approved_count }})</a>
+  </div>
+</div>
+
+<div class="card-anvay p-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Product</th><th>Nursery</th><th>Category</th><th>Price / Stock</th><th>Status</th><th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                {% if p.p_image %}
+                  <img src="{{ p.p_image.url }}" alt="{{ p.p_name }}" width="46" height="46" class="rounded object-fit-cover">
+                {% endif %}
+                <div>
+                  <div class="fw-bold">{{ p.p_name }}</div>
+                  <small class="text-muted">{{ p.p_description|truncatechars:55 }}</small>
+                </div>
+              </div>
+            </td>
+            <td>{{ p.g_id.g_business_name }}<br><small class="text-muted">{{ p.g_id.g_name }}</small></td>
+            <td><span class="badge badge-botanical">{{ p.p_category }}</span></td>
+            <td>₹{{ p.p_price }}<br><small class="text-muted">Stock: {{ p.p_stock }}</small></td>
+            <td>
+              {% if p.is_approved %}
+                <span class="badge bg-success">Approved</span>
+              {% else %}
+                <span class="badge bg-warning text-dark">Pending</span>
+              {% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              <form method="post" action="{% url 'toggle_product_approval' p.p_id %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm {% if p.is_approved %}btn-outline-warning{% else %}btn-anvay{% endif %}">
+                  {% if p.is_approved %}Unapprove{% else %}Approve{% endif %}
+                </button>
+              </form>
+              <a href="{% url 'edit_product' p.p_id %}" class="btn btn-sm btn-outline-primary">Edit</a>
+              <form method="post" action="{% url 'delete_product' p.p_id %}" class="d-inline" onsubmit="return confirm('Remove listing {{ p.p_name }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No products found in this queue.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

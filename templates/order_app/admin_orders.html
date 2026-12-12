@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Order Supervision — Anvay{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-0">System Orders &amp; Reports</h2>
+    <p class="text-muted mb-0">Total Orders: {{ total_orders }} &bull; Active Order Volume: ₹{{ total_revenue }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <a href="{% url 'admin_orders_csv' %}" class="btn btn-sm btn-outline-anvay"><i class="bi bi-filetype-csv me-1"></i>Export CSV</a>
+    <form method="get" class="d-flex gap-2">
+      <input type="text" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Track no, customer, nursery...">
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        {% for s in statuses %}
+          <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-sm btn-anvay">Filter</button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for row in summary %}
+    <div class="col-6 col-md">
+      <div class="card-anvay p-3 text-center">
+        <div class="small text-muted">{{ row.o_status }}</div>
+        <div class="fs-4 fw-bold text-success">{{ row.count }}</div>
+        <small class="text-muted">₹{{ row.revenue|default:"0.00" }}</small>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="card-anvay p-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Order / Track</th><th>Customer</th><th>Product / Nursery</th><th>Total</th><th>Status</th><th>Manage Dispute / Status</th><th>Invoice</th></tr>
+      </thead>
+      <tbody>
+        {% for o in orders %}
+          <tr>
+            <td>#{{ o.o_id }}<br><code>{{ o.o_track_no }}</code></td>
+            <td>{{ o.c_id.c_name }}</td>
+            <td>{{ o.p_id.p_name }} (x{{ o.o_quantity }})<br><small class="text-muted">{{ o.p_id.g_id.g_business_name }}</small></td>
+            <td class="fw-bold">₹{{ o.o_total_amt }}</td>
+            <td><span class="badge {% if o.o_status == 'Cancelled' %}bg-danger{% elif o.o_status == 'Delivered' %}bg-success{% else %}badge-botanical{% endif %}">{{ o.o_status }}</span></td>
+            <td>
+              <form method="post" action="{% url 'update_order_status' o.o_id %}" class="d-flex gap-1">
+                {% csrf_token %}
+                <select name="o_status" class="form-select form-select-sm" style="min-width:120px;">
+                  {% for s in statuses %}
+                    <option value="{{ s }}" {% if o.o_status == s %}selected{% endif %}>{{ s }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-sm btn-outline-anvay">Update</button>
+              </form>
+            </td>
+            <td class="text-nowrap">
+              <a href="{% url 'order_detail' o.o_id %}" class="btn btn-sm btn-outline-secondary">Track</a>
+              <a href="{% url 'order_invoice_html' o.o_id %}" class="btn btn-sm btn-anvay">Invoice</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No orders match filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

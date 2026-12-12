@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Payment History — Anvay{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-0">My Payments &amp; Receipts</h2>
+    <p class="text-muted mb-0">Download itemized HTML or PDF receipts for every transaction.</p>
+  </div>
+  <a href="{% url 'customer_orders' %}" class="btn btn-outline-anvay btn-sm">My Orders</a>
+</div>
+
+<div class="card-anvay p-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Pay ID</th><th>Order / Track</th><th>Product</th><th>Method</th><th>Amount</th><th>Status</th><th>Date</th><th class="text-end">Receipt</th></tr>
+      </thead>
+      <tbody>
+        {% for pay in payments %}
+          <tr>
+            <td>#{{ pay.pay_id }}</td>
+            <td>#{{ pay.o_id_id }}<br><code>{{ pay.o_id.o_track_no }}</code></td>
+            <td>{{ pay.o_id.p_id.p_name }}</td>
+            <td>{{ pay.pay_method }}</td>
+            <td class="fw-bold text-success">₹{{ pay.pay_amount }}</td>
+            <td>
+              <span class="badge {% if pay.pay_status == 'Paid' %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ pay.pay_status }}</span>
+            </td>
+            <td>{{ pay.pay_date }}</td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'payment_receipt_html' pay.pay_id %}" class="btn btn-sm btn-outline-anvay">View / Print</a>
+              <a href="{% url 'payment_receipt_pdf' pay.pay_id %}" class="btn btn-sm btn-anvay"><i class="bi bi-file-pdf me-1"></i>PDF</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="text-center text-muted py-4">No payments found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

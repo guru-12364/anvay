@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign In — Anvay{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+  <div class="col-md-6 col-lg-5">
+    <div class="card-anvay p-4 p-md-5">
+      <div class="text-center mb-4">
+        <span class="badge badge-botanical px-3 py-2 rounded-pill mb-2">BCrypt Secured Login</span>
+        <h2 class="fw-bold">Welcome Back to Anvay</h2>
+        <p class="text-muted small mb-0">Select your account role to sign in.</p>
+      </div>
+
+      <div class="btn-group w-100 mb-4" role="group">
+        <a href="{% url 'login_role' 'Customer' %}" class="btn {% if active_role == 'Customer' %}btn-anvay{% else %}btn-outline-anvay{% endif %}">Customer</a>
+        <a href="{% url 'login_role' 'Gardener' %}" class="btn {% if active_role == 'Gardener' %}btn-anvay{% else %}btn-outline-anvay{% endif %}">Gardener</a>
+        <a href="{% url 'login_role' 'Admin' %}" class="btn {% if active_role == 'Admin' %}btn-anvay{% else %}btn-outline-anvay{% endif %}">Admin</a>
+      </div>
+
+      <form method="post" action="{% url 'login_role' active_role %}" class="needs-validation">
+        {% csrf_token %}
+        <input type="hidden" name="role" value="{{ active_role }}">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">{{ active_role }} Login ID</label>
+          {{ form.login_id }}
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold">Password</label>
+          {{ form.password }}
+        </div>
+        <div class="d-grid">
+          <button type="submit" class="btn btn-anvay btn-lg">Sign In as {{ active_role }}</button>
+        </div>
+      </form>
+
+      <div class="mt-4 p-3 rounded-3 bg-light border text-center">
+        <div class="small fw-semibold text-muted mb-2">Quick Demo Fill ({{ active_role }})</div>
+        {% if active_role == 'Customer' %}
+          <button type="button" class="btn btn-sm btn-outline-anvay" onclick="fillDemoLogin('cust1','cust123')">Fill cust1 / cust123</button>
+        {% elif active_role == 'Gardener' %}
+          <button type="button" class="btn btn-sm btn-outline-anvay" onclick="fillDemoLogin('gardener1','gard123')">Fill gardener1 / gard123</button>
+        {% else %}
+          <button type="button" class="btn btn-sm btn-outline-anvay" onclick="fillDemoLogin('admin','admin123')">Fill admin / admin123</button>
+        {% endif %}
+      </div>
+
+      <div class="text-center mt-4 small">
+        New to Anvay? <a href="{% url 'register_role' active_role %}" class="text-success fw-semibold">Create {{ active_role }} Account</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function fillDemoLogin(id, pwd) {
+  document.querySelector('input[name="login_id"]').value = id;
+  document.querySelector('input[name="password"]').value = pwd;
+}
+</script>
+{% endblock %}

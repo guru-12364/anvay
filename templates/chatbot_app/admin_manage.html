@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Chatbot Rules — Anvay Admin{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card-anvay p-4">
+      <h4 class="fw-bold mb-3">{% if edit_instance %}Edit Rule #{{ edit_instance.chat_id }}{% else %}Add Chatbot Rule{% endif %}</h4>
+      <form method="post">
+        {% csrf_token %}
+        {% if edit_instance %}
+          <input type="hidden" name="chat_id" value="{{ edit_instance.chat_id }}">
+        {% endif %}
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Keywords (comma-separated, max 50)</label>
+          {{ form.chat_rules }}
+          {% if form.chat_rules.errors %}<div class="text-danger small">{{ form.chat_rules.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Sample Question (max 50)</label>
+          {{ form.chat_question }}
+          {% if form.chat_question.errors %}<div class="text-danger small">{{ form.chat_question.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Bot Response (max 100)</label>
+          {{ form.chat_response }}
+          {% if form.chat_response.errors %}<div class="text-danger small">{{ form.chat_response.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-anvay">Save Rule</button>
+          {% if edit_instance %}
+            <a href="{% url 'admin_chatbot_manage' %}" class="btn btn-outline-secondary">Cancel</a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card-anvay p-4 mb-4">
+      <h5 class="fw-bold mb-3">Knowledge Base Rules ({{ rules|length }})</h5>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>ID</th><th>Keywords</th><th>Question</th><th>Response</th><th class="text-end">Actions</th></tr>
+          </thead>
+          <tbody>
+            {% for r in rules %}
+              <tr>
+                <td>#{{ r.chat_id }}</td>
+                <td><code>{{ r.chat_rules }}</code></td>
+                <td class="fw-semibold">{{ r.chat_question }}</td>
+                <td class="small">{{ r.chat_response }}</td>
+                <td class="text-end text-nowrap">
+                  <a href="?edit={{ r.chat_id }}" class="btn btn-sm btn-outline-primary">Edit</a>
+                  <form method="post" action="{% url 'admin_chatbot_delete' r.chat_id %}" class="d-inline" onsubmit="return confirm('Delete rule #{{ r.chat_id }}?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-3">No rules configured yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card-anvay p-4">
+      <h5 class="fw-bold mb-3">Recent Chat &amp; Image Upload Logs</h5>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light"><tr><th>User</th><th>Query / Photo</th><th>Bot Reply</th><th>Time</th></tr></thead>
+          <tbody>
+            {% for log in logs %}
+              <tr>
+                <td>{{ log.user_name }}<br><small class="text-muted">{{ log.user_role }}</small></td>
+                <td>
+                  {% if log.uploaded_image %}
+                    <a href="{{ log.uploaded_image.url }}" target="_blank" class="badge bg-info text-dark text-decoration-none">View Photo</a>
+                  {% endif %}
+                  <div class="small">{{ log.user_message|truncatechars:45 }}</div>
+                </td>
+                <td class="small text-muted">{{ log.bot_response|truncatechars:70 }}</td>
+                <td class="small">{{ log.created_at|date:"M d, H:i" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-3">No chat logs recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

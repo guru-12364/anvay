@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Payments &amp; Refunds — Anvay{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-0">Transactions, Refunds &amp; Invoices</h2>
+    <p class="text-muted mb-0">Audit payments, process refunds, and generate official invoices.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <a href="{% url 'admin_gateway_settings' %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-gear me-1"></i>Razorpay Keys</a>
+    <a href="{% url 'admin_payments_csv' %}" class="btn btn-sm btn-outline-anvay"><i class="bi bi-filetype-csv me-1"></i>Export CSV</a>
+    <form method="get" class="d-flex flex-wrap gap-2">
+      <input type="text" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Customer, track, product...">
+      <select name="method" class="form-select form-select-sm">
+        <option value="">All Methods</option>
+        {% for m in methods %}
+          <option value="{{ m }}" {% if method_filter == m %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+      </select>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        <option value="Paid" {% if status_filter == 'Paid' %}selected{% endif %}>Paid</option>
+        <option value="Refunded" {% if status_filter == 'Refunded' %}selected{% endif %}>Refunded</option>
+      </select>
+      <button type="submit" class="btn btn-sm btn-anvay">Filter</button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card-anvay kpi-card p-3">
+      <div class="text-muted small">Gross Paid Transactions</div>
+      <div class="fs-2 fw-bold text-success">₹{{ total_paid }}</div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card-anvay kpi-card p-3">
+      <div class="text-muted small">Total Refunded</div>
+      <div class="fs-2 fw-bold text-danger">₹{{ total_refunded }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card-anvay p-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Pay ID</th><th>Customer</th><th>Order / Product</th><th>Method</th><th>Amount</th><th>Status</th><th class="text-end">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for pay in payments %}
+          <tr>
+            <td>#{{ pay.pay_id }}<br><small class="text-muted">{{ pay.pay_date }}</small></td>
+            <td>{{ pay.c_id.c_name }}</td>
+            <td>
+              #{{ pay.o_id_id }} (<code>{{ pay.o_id.o_track_no }}</code>)
+              <div class="small text-muted">{{ pay.o_id.p_id.p_name }} &bull; {{ pay.o_id.o_status }}</div>
+            </td>
+            <td>{{ pay.pay_method }}</td>
+            <td class="fw-bold">₹{{ pay.pay_amount }}</td>
+            <td>
+              <span class="badge {% if pay.pay_status == 'Paid' %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ pay.pay_status }}</span>
+            </td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'payment_receipt_html' pay.pay_id %}" class="btn btn-sm btn-outline-secondary">Receipt</a>
+              <a href="{% url 'order_invoice_html' pay.o_id_id %}" class="btn btn-sm btn-outline-anvay">Invoice</a>
+              <a href="{% url 'order_invoice_pdf' pay.o_id_id %}" class="btn btn-sm btn-anvay">PDF</a>
+              {% if pay.pay_status == 'Paid' %}
+                <form method="post" action="{% url 'admin_refund_payment' pay.pay_id %}" class="d-inline" onsubmit="return confirm('Issue refund for Payment #{{ pay.pay_id }} and cancel Order #{{ pay.o_id_id }}?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Refund</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No payments found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Pay Order #{{ order.o_id }} — Anvay{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card-anvay p-4 p-md-5">
+      <h3 class="fw-bold mb-2">Complete Payment for Order #{{ order.o_id }}</h3>
+      <p class="text-muted mb-4">Product: {{ order.p_id.p_name }} (x{{ order.o_quantity }}) &bull; Total: <strong class="text-success">₹{{ order.o_total_amt }}</strong></p>
+
+      <div class="row g-2 mb-4">
+        <div class="col-4">
+          <label class="card p-2 text-center border-success">
+            <input type="radio" name="pay_method" value="UPI" checked> <strong>UPI</strong>
+          </label>
+        </div>
+        <div class="col-4">
+          <label class="card p-2 text-center">
+            <input type="radio" name="pay_method" value="Card"> <strong>Card</strong>
+          </label>
+        </div>
+        <div class="col-4">
+          <label class="card p-2 text-center">
+            <input type="radio" name="pay_method" value="NetBanking"> <strong>Net Banking</strong>
+          </label>
+        </div>
+      </div>
+
+      <div id="payOrderCoinStage" class="coin-roll-box text-center d-none mb-3">
+        <div class="coin-roll-stage" aria-hidden="true">
+          <div class="coin-ground-shadow fast"></div>
+          <div class="coin-mover fast">
+            <div class="anvay-gold-coin">₹</div>
+          </div>
+          <div class="coin-roll-rail">
+            <div class="coin-roll-fill fast"></div>
+          </div>
+        </div>
+        <h6 class="fw-bold mb-1">Connecting to Razorpay Gateway...</h6>
+        <span class="coin-countdown-pill">
+          <i class="bi bi-clock-history text-success"></i>
+          Redirecting in <span id="payOrderCountdownSec" class="text-success">2</span> seconds...
+        </span>
+      </div>
+
+      <button type="button" id="anvayPayNowBtn" class="btn btn-anvay btn-lg w-100">
+        <i class="bi bi-shield-lock me-2"></i>Pay ₹{{ order.o_total_amt }}
+      </button>
+    </div>
+  </div>
+</div>
+
+{% include 'payment_app/_razorpay_modal.html' %}
+{% endblock %}
+
+{% block extra_js %}
+{% if razorpay_configured %}
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+{% endif %}
+<script src="{% static 'js/razorpay_checkout.js' %}"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    window.initAnvayCheckout({
+      orderId: {{ order.o_id }},
+      customerName: "{{ customer.c_name|escapejs }}",
+      customerEmail: "{{ customer.c_email|escapejs }}",
+      customerPhone: "{{ customer.c_phone|escapejs }}",
+      description: "Order #{{ order.o_id }} - {{ order.p_id.p_name|escapejs }}",
+      buttonLabel: '<i class="bi bi-shield-lock me-2"></i>Pay ₹{{ order.o_total_amt }}'
+    });
+  });
+</script>
+{% endblock %}

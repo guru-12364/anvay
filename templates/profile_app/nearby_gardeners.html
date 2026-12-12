@@ -1,0 +1,303 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Nearby Gardeners &amp; Nurseries Map — Anvay{% endblock %}
+
+{% block extra_css %}
+{% if not google_maps_api_key %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+{% endif %}
+<style>
+  #anvayMapCanvas {
+    width: 100%;
+    height: 520px;
+    border-radius: 1rem;
+    border: 1px solid rgba(24, 71, 50, 0.14);
+    background: #eaf3ed;
+    z-index: 1;
+  }
+  .gardener-map-list {
+    max-height: 520px;
+    overflow-y: auto;
+  }
+  .gardener-list-card {
+    cursor: pointer;
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .gardener-list-card:hover,
+  .gardener-list-card.active {
+    border-color: #2f7d5b !important;
+    background-color: #f3faf6;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(15, 46, 34, 0.08);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-0"><i class="bi bi-geo-alt-fill text-success me-2"></i>Gardeners &amp; Nurseries Near Me</h2>
+    <p class="text-muted mb-0">Explore all verified gardeners on the interactive map, calculate distance from your location, and browse their plants &amp; services.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'services_catalog' %}" class="btn btn-outline-anvay btn-sm"><i class="bi bi-tools me-1"></i>Gardening Services</a>
+    <a href="{% url 'product_catalog' %}" class="btn btn-anvay btn-sm"><i class="bi bi-shop me-1"></i>All Offerings</a>
+  </div>
+</div>
+
+<!-- Map Location & Filter Controls -->
+<div class="card-anvay p-3 p-md-4 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label fw-semibold small mb-1">Your Location or City / Area</label>
+      <div class="input-group">
+        <input type="text" id="mapLocationQuery" class="form-control" maxlength="80" placeholder="Enter city or area e.g. Bengaluru, Pune, Indiranagar">
+        <button type="button" id="mapGeocodeBtn" class="btn btn-outline-anvay" title="Search Location"><i class="bi bi-search"></i></button>
+      </div>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label fw-semibold small mb-1">Search Radius</label>
+      <select id="mapRadiusSelect" class="form-select">
+        <option value="all" selected>Show All India</option>
+        <option value="5">Within 5 km</option>
+        <option value="15">Within 15 km</option>
+        <option value="25">Within 25 km</option>
+        <option value="50">Within 50 km</option>
+        <option value="150">Within 150 km</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="form-label fw-semibold small mb-1">Category / Service Filter</label>
+      <select id="mapCategorySelect" class="form-select">
+        <option value="">All Gardeners</option>
+        <option value="Service">Provides Gardening Services</option>
+        {% for cat in categories %}
+          {% if cat != 'Service' %}
+            <option value="{{ cat }}">Sells {{ cat }}</option>
+          {% endif %}
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-grid">
+      <button type="button" id="useMyLocationBtn" class="btn btn-anvay">
+        <i class="bi bi-crosshair me-1"></i>Use My Current GPS
+      </button>
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-2 border-top small">
+    <div class="d-flex flex-wrap align-items-center gap-1">
+      <span class="text-muted me-1">Quick Jump:</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-city-btn" data-lat="12.9716" data-lng="77.5946" data-name="Bengaluru">Bengaluru</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-city-btn" data-lat="18.5204" data-lng="73.8567" data-name="Pune">Pune</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-city-btn" data-lat="19.0760" data-lng="72.8777" data-name="Mumbai">Mumbai</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-city-btn" data-lat="28.6139" data-lng="77.2090" data-name="New Delhi">New Delhi</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-city-btn" data-lat="23.0225" data-lng="72.5714" data-name="Ahmedabad">Ahmedabad</button>
+      <button type="button" id="resetMapAllBtn" class="btn btn-sm btn-link text-success py-0 px-2">Reset View</button>
+    </div>
+    <div id="mapStatusText" class="text-muted fw-semibold">
+      Showing all {{ gardeners_data|length }} nursery/gardener locations &bull; {% if google_maps_api_key %}Google Maps Engine{% else %}OpenStreetMap Engine{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Map + Nearby Results Split -->
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card-anvay p-2">
+      <div id="anvayMapCanvas"></div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card-anvay p-3">
+      <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+        <h5 class="fw-bold mb-0">Nearby Gardeners (<span id="nearbyCountBadge">{{ gardeners_data|length }}</span>)</h5>
+        <small class="text-muted">Click a card to focus pin</small>
+      </div>
+      <div id="gardenerListContainer" class="gardener-map-list d-flex flex-column gap-3"></div>
+    </div>
+  </div>
+</div>
+
+{{ gardeners_data|json_script:"initialGardenersData" }}
+{% endblock %}
+
+{% block extra_js %}
+{% if google_maps_api_key %}
+<script src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}"></script>
+{% else %}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endif %}
+<script src="{% static 'js/anvay_map.js' %}?v=20261212b"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const apiUrl = "{{ api_url|escapejs }}";
+  const useGoogleMaps = {{ google_maps_api_key|yesno:"true,false" }};
+  const initialGardeners = JSON.parse(document.getElementById('initialGardenersData').textContent);
+
+  const listEl = document.getElementById('gardenerListContainer');
+  const countBadge = document.getElementById('nearbyCountBadge');
+  const statusText = document.getElementById('mapStatusText');
+  const locInput = document.getElementById('mapLocationQuery');
+  const radiusSelect = document.getElementById('mapRadiusSelect');
+  const catSelect = document.getElementById('mapCategorySelect');
+
+  let userCenter = null;
+  const mapCtrl = new window.AnvayGardenersMap('anvayMapCanvas', { useGoogleMaps });
+
+  function renderGardenerList(gardeners) {
+    countBadge.textContent = gardeners.length;
+    if (!gardeners.length) {
+      listEl.innerHTML = '<div class="text-center text-muted py-5">No gardeners match that radius or filter. Try increasing the radius or choosing Show All India.</div>';
+      return;
+    }
+    listEl.innerHTML = '';
+    gardeners.forEach((g) => {
+      const card = document.createElement('div');
+      card.className = 'border rounded-3 p-3 gardener-list-card bg-white';
+      const distBadge = g.distance_km !== null
+        ? `<span class="badge bg-success">${g.distance_km} km away</span>`
+        : `<span class="badge badge-botanical">${g.city || 'India'}</span>`;
+      const verBadge = g.is_verified ? '<i class="bi bi-patch-check-fill text-success ms-1" title="Verified Nursery"></i>' : '';
+      const srvTags = g.services.map(s => `<a href="${s.url}" class="badge bg-light text-dark border text-decoration-none">${s.name} (₹${s.price})</a>`).join(' ');
+      const dirUrl = `https://www.google.com/maps/search/?api=1&query=${g.latitude},${g.longitude}`;
+      card.innerHTML = `
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+          <div>
+            <div class="fw-bold text-dark">${g.business_name}${verBadge}</div>
+            <div class="small text-muted">${g.owner_name} &bull; ${g.phone}</div>
+          </div>
+          ${distBadge}
+        </div>
+        <div class="small text-muted mb-2"><i class="bi bi-geo-alt me-1"></i>${g.address}</div>
+        <div class="d-flex flex-wrap gap-1 mb-2">
+          <span class="badge bg-success-subtle text-success">${g.product_count} Products</span>
+          <span class="badge bg-info-subtle text-dark">${g.service_count} Services</span>
+          ${srvTags}
+        </div>
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top small gap-2">
+          <span class="text-muted">Covers ~${g.service_radius_km} km</span>
+          <div class="d-flex gap-1">
+            <a href="${dirUrl}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">Directions</a>
+            <a href="${g.catalog_url}" class="btn btn-sm btn-outline-anvay">Explore</a>
+          </div>
+        </div>
+      `;
+      card.addEventListener('click', (ev) => {
+        if (ev.target.closest('a')) return;
+        document.querySelectorAll('.gardener-list-card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        mapCtrl.focusGardener(g);
+      });
+      listEl.appendChild(card);
+    });
+  }
+
+  function currentRadiusKm() {
+    const val = parseFloat(radiusSelect.value);
+    return isNaN(val) ? null : val;
+  }
+
+  async function refreshNearby(labelText) {
+    const params = new URLSearchParams();
+    if (userCenter) {
+      params.set('lat', userCenter.lat);
+      params.set('lng', userCenter.lng);
+      params.set('radius', radiusSelect.value);
+    }
+    if (catSelect.value) params.set('category', catSelect.value);
+
+    try {
+      const resp = await fetch(`${apiUrl}?${params.toString()}`);
+      const data = await resp.json();
+      if (!resp.ok) {
+        statusText.textContent = data.error || 'Could not filter gardeners.';
+        return;
+      }
+      renderGardenerList(data.gardeners);
+      mapCtrl.renderMarkers(data.gardeners, userCenter, currentRadiusKm());
+      const engineName = useGoogleMaps ? 'Google Maps' : 'OpenStreetMap';
+      statusText.textContent = labelText
+        ? `${labelText} — ${data.count} gardener(s) found (${engineName})`
+        : `Showing ${data.count} gardener(s) (${engineName})`;
+    } catch (err) {
+      statusText.textContent = 'Network error loading map results.';
+    }
+  }
+
+  document.getElementById('useMyLocationBtn').addEventListener('click', () => {
+    if (!navigator.geolocation) {
+      statusText.textContent = 'Browser GPS geolocation is unavailable. Use City search instead.';
+      return;
+    }
+    statusText.textContent = 'Detecting your GPS location...';
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        userCenter = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        if (radiusSelect.value === 'all') radiusSelect.value = '25';
+        refreshNearby('Near your GPS location');
+      },
+      () => {
+        statusText.textContent = 'Location permission denied. Pick a city or search your area above.';
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  });
+
+  async function geocodeSearch() {
+    const q = locInput.value.trim();
+    if (!q) return;
+    statusText.textContent = `Finding "${q}" on map...`;
+    try {
+      const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q + ', India')}`);
+      const items = await resp.json();
+      if (items && items.length) {
+        userCenter = { lat: parseFloat(items[0].lat), lng: parseFloat(items[0].lon) };
+        if (radiusSelect.value === 'all') radiusSelect.value = '25';
+        refreshNearby(`Near ${q}`);
+        return;
+      }
+    } catch (e) { /* fallback to server name search */ }
+
+    const params = new URLSearchParams({ q });
+    if (catSelect.value) params.set('category', catSelect.value);
+    const resp = await fetch(`${apiUrl}?${params.toString()}`);
+    const data = await resp.json();
+    renderGardenerList(data.gardeners);
+    mapCtrl.renderMarkers(data.gardeners, null, null);
+    statusText.textContent = `Filtered by "${q}" (${data.count} match)`;
+  }
+
+  document.getElementById('mapGeocodeBtn').addEventListener('click', geocodeSearch);
+  locInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); geocodeSearch(); }
+  });
+
+  document.querySelectorAll('.quick-city-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      userCenter = { lat: parseFloat(btn.dataset.lat), lng: parseFloat(btn.dataset.lng) };
+      locInput.value = btn.dataset.name;
+      if (radiusSelect.value === 'all') radiusSelect.value = '25';
+      refreshNearby(`Near ${btn.dataset.name}`);
+    });
+  });
+
+  document.getElementById('resetMapAllBtn').addEventListener('click', () => {
+    userCenter = null;
+    locInput.value = '';
+    radiusSelect.value = 'all';
+    catSelect.value = '';
+    refreshNearby('Showing all nursery locations');
+  });
+
+  radiusSelect.addEventListener('change', () => refreshNearby(userCenter ? `Within ${radiusSelect.value === 'all' ? 'All India' : radiusSelect.value + ' km'}` : ''));
+  catSelect.addEventListener('change', () => refreshNearby());
+
+  renderGardenerList(initialGardeners);
+  mapCtrl.renderMarkers(initialGardeners);
+});
+</script>
+{% endblock %}

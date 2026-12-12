@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}Register {{ active_role }} — Anvay{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-3">
+  <div class="col-md-8 col-lg-7">
+    <div class="card-anvay p-4 p-md-5">
+      <div class="text-center mb-4">
+        <span class="badge badge-botanical px-3 py-2 rounded-pill mb-2">Role Registration</span>
+        <h2 class="fw-bold">Create {{ active_role }} Account</h2>
+        <p class="text-muted small">Passwords are protected with BCrypt hashing.</p>
+      </div>
+
+      <div class="btn-group w-100 mb-4">
+        <a href="{% url 'register_role' 'Customer' %}" class="btn {% if active_role == 'Customer' %}btn-anvay{% else %}btn-outline-anvay{% endif %}">Customer</a>
+        <a href="{% url 'register_role' 'Gardener' %}" class="btn {% if active_role == 'Gardener' %}btn-anvay{% else %}btn-outline-anvay{% endif %}">Gardener</a>
+        <a href="{% url 'register_role' 'Admin' %}" class="btn {% if active_role == 'Admin' %}btn-anvay{% else %}btn-outline-anvay{% endif %}">Admin</a>
+      </div>
+
+      <form method="post" class="needs-validation">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="row g-3">
+          {% for field in form %}
+            <div class="{% if field.name == 'c_addrs' or field.name == 'g_addrs' or field.name == 'a_addrs' %}col-12{% else %}col-md-6{% endif %}">
+              <label class="form-label fw-semibold">{{ field.label }}</label>
+              {{ field }}
+              {% if field.help_text %}
+                <div class="form-text small">{{ field.help_text }}</div>
+              {% endif %}
+              {% if field.errors %}
+                <div class="text-danger small mt-1">{{ field.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="d-grid mt-4">
+          <button type="submit" class="btn btn-anvay btn-lg">Register {{ active_role }}</button>
+        </div>
+      </form>
+
+      <div class="text-center mt-4 small">
+        Already registered? <a href="{% url 'login_role' active_role %}" class="text-success fw-semibold">Sign In as {{ active_role }}</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}My Orders — Anvay{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-0">My Orders &amp; Tracking</h2>
+    <p class="text-muted mb-0">Track courier status, download invoices, or cancel pending orders.</p>
+  </div>
+  <a href="{% url 'product_catalog' %}" class="btn btn-anvay btn-sm">Shop More Plants</a>
+</div>
+
+<div class="card-anvay p-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Order / Track No</th><th>Product</th><th>Nursery</th><th>Qty</th><th>Total</th><th>Date</th><th>Status</th><th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in orders %}
+          <tr>
+            <td>
+              <div class="fw-bold">#{{ o.o_id }}</div>
+              <code>{{ o.o_track_no }}</code>
+            </td>
+            <td>{{ o.p_id.p_name }}</td>
+            <td>{{ o.p_id.g_id.g_business_name }}</td>
+            <td>{{ o.o_quantity }}</td>
+            <td class="fw-bold text-success">₹{{ o.o_total_amt }}</td>
+            <td>{{ o.o_date }}</td>
+            <td>
+              <span class="badge {% if o.o_status == 'Cancelled' %}bg-danger{% elif o.o_status == 'Delivered' %}bg-success{% else %}badge-botanical{% endif %}">
+                {{ o.o_status }}
+              </span>
+            </td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'order_detail' o.o_id %}" class="btn btn-sm btn-anvay">Track</a>
+              <a href="{% url 'order_invoice_html' o.o_id %}" class="btn btn-sm btn-outline-secondary">Invoice</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="text-center text-muted py-4">You haven't placed any orders yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit {{ target_role }} — Anvay Admin{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card-anvay p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0">Edit {{ target_role }} Account</h4>
+        <a href="{% url 'manage_users' %}" class="btn btn-sm btn-outline-secondary">Back to Users</a>
+      </div>
+      <form method="post" class="needs-validation">
+        {% csrf_token %}
+        <div class="row g-3">
+          {% for field in form %}
+            <div class="{% if 'addrs' in field.name %}col-12{% else %}col-md-6{% endif %}">
+              <label class="form-label fw-semibold">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}
+                <div class="text-danger small mt-1">{{ field.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+          <div class="col-12">
+            <label class="form-label fw-semibold">Optional Password Reset</label>
+            <input type="password" name="reset_password" class="form-control" minlength="6" maxlength="64" pattern="(?=.*[A-Za-z])(?=.*\d)\S{6,64}" title="6-64 characters with at least one letter and one number (no spaces)" placeholder="Leave blank to keep existing password (6-64 chars, letters + numbers)">
+          </div>
+        </div>
+        <div class="mt-4">
+          <button type="submit" class="btn btn-anvay">Save Account Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

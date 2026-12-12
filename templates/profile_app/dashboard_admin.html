@@ -1,0 +1,323 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Console — Anvay{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-0">Admin Platform Console</h2>
+    <p class="text-muted mb-0">Signed in as {{ admin_user.a_name }} (<code>{{ admin_user.a_login_id }}</code>)</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'admin_product_approvals' %}" class="btn btn-anvay">Product Approvals</a>
+    <a href="{% url 'manage_users' %}" class="btn btn-outline-anvay">Verify &amp; Manage Users</a>
+    <a href="{% url 'admin_gateway_settings' %}" class="btn btn-outline-anvay">Razorpay Keys</a>
+    <a href="{% url 'admin_chatbot_manage' %}" class="btn btn-outline-anvay">Chatbot Rules</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="card-anvay kpi-card p-3">
+      <div class="text-muted small">Registered Users</div>
+      <div class="fs-2 fw-bold text-success">{{ customer_count|add:gardener_count }}</div>
+      <small class="text-muted">{{ gardener_count }} Gardeners &bull; {{ customer_count }} Customers</small>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card-anvay kpi-card p-3">
+      <div class="text-muted small">Catalog Products</div>
+      <div class="fs-2 fw-bold text-success">{{ product_count }}</div>
+      <small class="text-muted">{{ pending_products_count }} Pending Review</small>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card-anvay kpi-card p-3">
+      <div class="text-muted small">Gross Paid Revenue</div>
+      <div class="fs-2 fw-bold text-success">₹{{ paid_total }}</div>
+      <small class="text-muted">Refunded: ₹{{ refunded_total }}</small>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card-anvay kpi-card p-3">
+      <div class="text-muted small">AI Chatbot KB</div>
+      <div class="fs-2 fw-bold text-success">{{ chatbot_rules_count }} Rules</div>
+      <small class="text-muted">{{ chat_logs_count }} Conversations Logged</small>
+    </div>
+  </div>
+</div>
+
+<!-- Platform Executive Report Section (Clean & Easy to Read) -->
+<div class="card-anvay p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+    <div>
+      <h4 class="fw-bold mb-0"><i class="bi bi-file-earmark-bar-graph text-success me-2"></i>Platform Executive Report</h4>
+      <small class="text-muted">Simple summary of revenue, orders &amp; inventory &bull; <strong>{{ report.period_label }}</strong></small>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <a href="{% url 'admin_report' %}" class="btn btn-sm btn-outline-anvay">
+        <i class="bi bi-sliders me-1"></i>Full Report &amp; Filters
+      </a>
+      <a href="{% url 'admin_report_pdf' %}" class="btn btn-sm btn-anvay">
+        <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF
+      </a>
+      <a href="{% url 'admin_orders_csv' %}" class="btn btn-sm btn-outline-secondary">Orders CSV</a>
+      <a href="{% url 'admin_payments_csv' %}" class="btn btn-sm btn-outline-secondary">Payments CSV</a>
+    </div>
+  </div>
+
+  <!-- Plain-English Summary Takeaways -->
+  <div class="p-3 rounded-3 mb-4" style="background:#f1f8f4; border-left: 4px solid #2d6a4f;">
+    <div class="fw-bold text-success mb-1"><i class="bi bi-lightbulb me-1"></i>Plain-English Summary</div>
+    <ul class="small mb-0 ps-3">
+      {% for bullet in report.insights %}
+        <li class="mb-1">{{ bullet }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <!-- Easy-to-Scan Breakdown Cards -->
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="border rounded-3 p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0"><i class="bi bi-wallet2 text-success me-1"></i>Payments by Mode</h6>
+          <span class="badge bg-success-subtle text-success">Net ₹{{ report.net_revenue }}</span>
+        </div>
+        {% for pm in report.payment_methods %}
+          <div class="mb-2">
+            <div class="d-flex justify-content-between small">
+              <span class="fw-semibold">{{ pm.method }} ({{ pm.count }} txn)</span>
+              <span>₹{{ pm.amount }} ({{ pm.share_pct }}%)</span>
+            </div>
+            <div class="progress" style="height:6px;">
+              <div class="progress-bar bg-success" role="progressbar" style="width: {{ pm.share_pct }}%;"></div>
+            </div>
+          </div>
+        {% endfor %}
+        <div class="small text-muted mt-3 pt-2 border-top d-flex justify-content-between">
+          <span>Avg. Paid Order: <strong>₹{{ report.avg_order_value }}</strong></span>
+          <span>Delivery Rate: <strong>{{ report.fulfillment_rate }}%</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="border rounded-3 p-3 h-100">
+        <h6 class="fw-bold mb-2"><i class="bi bi-trophy text-success me-1"></i>Top Nurseries &amp; Products</h6>
+        <div class="small fw-semibold text-muted mb-1">Leading Nurseries</div>
+        <ul class="list-unstyled small mb-3">
+          {% for n in report.top_nurseries|slice:":3" %}
+            <li class="d-flex justify-content-between py-1 border-bottom">
+              <span>{{ n.o_id__p_id__g_id__g_business_name }}</span>
+              <span class="fw-bold text-success">₹{{ n.revenue }}</span>
+            </li>
+          {% empty %}
+            <li class="text-muted">No paid nursery orders in this period.</li>
+          {% endfor %}
+        </ul>
+        <div class="small fw-semibold text-muted mb-1">Top-Selling Plants / Items</div>
+        <ul class="list-unstyled small mb-0">
+          {% for p in report.top_products|slice:":3" %}
+            <li class="d-flex justify-content-between py-1 border-bottom">
+              <span>{{ p.o_id__p_id__p_name }} <span class="text-muted">({{ p.units }} sold)</span></span>
+              <span class="fw-bold text-success">₹{{ p.revenue }}</span>
+            </li>
+          {% empty %}
+            <li class="text-muted">No product sales in this period.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="border rounded-3 p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0"><i class="bi bi-exclamation-triangle text-warning me-1"></i>Stock &amp; Review Alerts</h6>
+          <a href="{% url 'admin_product_approvals' %}" class="small text-success fw-semibold">Manage</a>
+        </div>
+        <ul class="list-unstyled small mb-0">
+          {% for item in report.low_stock_products|slice:":5" %}
+            <li class="d-flex justify-content-between align-items-center py-1 border-bottom">
+              <span>{{ item.p_name }} <span class="text-muted">({{ item.g_id.g_business_name }})</span></span>
+              {% if item.p_stock == 0 %}
+                <span class="badge bg-danger">Out of Stock</span>
+              {% else %}
+                <span class="badge bg-warning text-dark">{{ item.p_stock }} left</span>
+              {% endif %}
+            </li>
+          {% empty %}
+            <li class="text-success py-2">All catalog products have healthy stock levels (&gt; 5 units).</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card-anvay p-4 h-100">
+      <div class="mb-3">
+        <h5 class="fw-bold mb-0">Orders Overview</h5>
+        <small class="text-muted">Exact number of orders in each stage</small>
+      </div>
+      <div style="height:240px;">
+        <canvas id="orderStatusChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card-anvay p-4 h-100">
+      <div class="mb-3">
+        <h5 class="fw-bold mb-0">Products by Category</h5>
+        <small class="text-muted">How many plants, tools &amp; services are listed</small>
+      </div>
+      <div style="height:240px;">
+        <canvas id="categoryChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card-anvay p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Pending Product Approvals</h5>
+        <a href="{% url 'admin_product_approvals' %}?status=pending" class="small text-success fw-semibold">Review Queue</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light"><tr><th>Product</th><th>Nursery</th><th>Price</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for p in pending_products %}
+              <tr>
+                <td class="fw-semibold">{{ p.p_name }}</td>
+                <td>{{ p.g_id.g_business_name }}</td>
+                <td>₹{{ p.p_price }}</td>
+                <td>
+                  <form method="post" action="{% url 'toggle_product_approval' p.p_id %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-anvay">Approve</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-muted text-center py-3">All products are reviewed!</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-anvay p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Latest System Orders</h5>
+        <a href="{% url 'admin_orders' %}" class="small text-success fw-semibold">All Orders</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light"><tr><th>Track</th><th>Customer</th><th>Amt</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for o in recent_orders %}
+              <tr>
+                <td><a href="{% url 'order_detail' o.o_id %}"><code>{{ o.o_track_no }}</code></a></td>
+                <td>{{ o.c_id.c_name }}</td>
+                <td>₹{{ o.o_total_amt }}</td>
+                <td><span class="badge badge-botanical">{{ o.o_status }}</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-muted text-center py-3">No orders yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ status_counts|json_script:"statusCountsData" }}
+{{ category_counts|json_script:"categoryCountsData" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script>
+  if (window.ChartDataLabels) {
+    Chart.register(ChartDataLabels);
+  }
+
+  const statusData = JSON.parse(document.getElementById('statusCountsData').textContent);
+  new Chart(document.getElementById('orderStatusChart'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(statusData),
+      datasets: [{
+        label: 'Orders',
+        data: Object.values(statusData),
+        backgroundColor: ['#f4a261', '#2a9d8f', '#3b82f6', '#1d573e', '#e76f51'],
+        borderRadius: 8,
+        barThickness: 24
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { right: 32 } },
+      plugins: {
+        legend: { display: false },
+        datalabels: {
+          anchor: 'end',
+          align: 'right',
+          color: '#14221a',
+          font: { weight: 'bold', size: 12 },
+          formatter: (v) => v + (v === 1 ? ' order' : ' orders')
+        }
+      },
+      scales: {
+        x: { beginAtZero: true, grid: { color: '#eef4f0' }, ticks: { precision: 0 } },
+        y: { grid: { display: false }, ticks: { font: { weight: '600' } } }
+      }
+    }
+  });
+
+  const catData = JSON.parse(document.getElementById('categoryCountsData').textContent);
+  new Chart(document.getElementById('categoryChart'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(catData),
+      datasets: [{
+        label: 'Products',
+        data: Object.values(catData),
+        backgroundColor: ['#1d573e', '#2f7d5b', '#52b788', '#74c69d', '#b08968', '#e6b85c'],
+        borderRadius: 8,
+        maxBarThickness: 42
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 24 } },
+      plugins: {
+        legend: { display: false },
+        datalabels: {
+          anchor: 'end',
+          align: 'top',
+          color: '#14221a',
+          font: { weight: 'bold', size: 12 },
+          formatter: (v) => v
+        }
+      },
+      scales: {
+        y: { beginAtZero: true, grid: { color: '#eef4f0' }, ticks: { precision: 0 } },
+        x: { grid: { display: false }, ticks: { font: { weight: '600' } } }
+      }
+    }
+  });
+</script>
+{% endblock %}

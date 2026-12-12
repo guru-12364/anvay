@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Plant Care Chatbot — Anvay{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card-anvay overflow-hidden d-flex flex-column" style="height: 75vh; min-height: 480px;">
+      <div class="p-3 bg-success text-white d-flex justify-content-between align-items-center">
+        <div>
+          <h5 class="mb-0 fw-bold"><i class="bi bi-robot me-2"></i>Anvay Botanical AI Assistant</h5>
+          <small class="opacity-75">Rule-matched care guidance, live order/stock lookup, and plant leaf photo diagnostics</small>
+        </div>
+        <span class="badge bg-light text-success">Online</span>
+      </div>
+
+      <div id="chatMessagesBox" class="p-4 flex-grow-1 overflow-auto" style="background:#f8fbf9;">
+        <div class="chat-bubble bot">
+          Hello! Ask me about watering schedules, sunlight, fertilizer, tracking your order, plant stock/prices, or upload a photo of your plant leaves for care analysis.
+        </div>
+
+        {% for h in histories %}
+          <div class="chat-bubble user">
+            {% if h.uploaded_image %}
+              <div class="mb-2">
+                <img src="{{ h.uploaded_image.url }}" alt="Uploaded plant" class="rounded" style="max-width:160px; max-height:140px; object-fit:cover;">
+              </div>
+            {% endif %}
+            {{ h.user_message }}
+          </div>
+          <div class="chat-bubble bot">{{ h.bot_response }}</div>
+        {% endfor %}
+      </div>
+
+      <form id="fullChatForm" class="p-3 border-top bg-white">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <label class="btn btn-sm btn-outline-anvay mb-0">
+            <i class="bi bi-camera me-1"></i>Upload Plant Photo
+            <input type="file" id="fullChatImage" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+          </label>
+          <span id="fullChatImageName" class="small text-muted"></span>
+        </div>
+        <div class="input-group">
+          <input type="text" id="fullChatMessage" class="form-control" maxlength="500" placeholder="Ask a gardening question, e.g. 'How often to water Monstera?' or 'Track my order'">
+          <button type="submit" class="btn btn-anvay px-4"><i class="bi bi-send me-1"></i>Send</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card-anvay p-4 mb-3">
+      <h5 class="fw-bold mb-3"><i class="bi bi-lightning-charge text-warning me-1"></i>Quick Topics</h5>
+      <div class="d-flex flex-wrap gap-2">
+        {% for topic in quick_topics %}
+          <button type="button" class="btn btn-sm btn-outline-anvay quick-topic-btn" data-question="{{ topic.chat_question }}">
+            {{ topic.chat_question }}
+          </button>
+        {% endfor %}
+        {% if current_role == 'Customer' %}
+          <button type="button" class="btn btn-sm btn-outline-anvay quick-topic-btn" data-question="Check my order status">
+            Check my order status
+          </button>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card-anvay p-4">
+      <h6 class="fw-bold mb-2">How Anvay AI Works</h6>
+      <ul class="small text-muted mb-0 ps-3">
+        <li>Matches your question against Admin &amp; Gardener curated botanical rules.</li>
+        <li>Checks live SQLite inventory for plant prices &amp; stock.</li>
+        <li>Looks up real-time courier status using your Order or Tracking ID.</li>
+        <li>Scans uploaded plant leaf photos for yellowing or dryness indicators.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const box = document.getElementById('chatMessagesBox');
+  const form = document.getElementById('fullChatForm');
+  const msgInput = document.getElementById('fullChatMessage');
+  const imgInput = document.getElementById('fullChatImage');
+  const imgLabel = document.getElementById('fullChatImageName');
+
+  box.scrollTop = box.scrollHeight;
+
+  imgInput.addEventListener('change', () => {
+    imgLabel.textContent = imgInput.files.length ? imgInput.files[0].name : '';
+  });
+
+  document.querySelectorAll('.quick-topic-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      msgInput.value = btn.dataset.question;
+      form.dispatchEvent(new Event('submit'));
+    });
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = msgInput.value.trim();
+    const file = imgInput.files.length ? imgInput.files[0] : null;
+    if (!text && !file) return;
+
+    const uBubble = document.createElement('div');
+    uBubble.className = 'chat-bubble user';
+    uBubble.textContent = text || `[Uploaded Photo: ${file.name}]`;
+    box.appendChild(uBubble);
+    box.scrollTop = box.scrollHeight;
+
+    const fd = new FormData();
+    fd.append('message', text);
+    if (file) fd.append('image', file);
+
+    msgInput.value = '';
+    imgInput.value = '';
+    imgLabel.textContent = '';
+
+    try {
+      const resp = await fetch("{% url 'chatbot_ask' %}", {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCsrfToken() },
+        body: fd
+      });
+      const data = await resp.json();
+      if (data.image_url) {
+        const img = document.createElement('img');
+        img.src = data.image_url;
+        img.className = 'rounded d-block mb-2';
+        img.style.maxWidth = '160px';
+        uBubble.prepend(img);
+      }
+      const bBubble = document.createElement('div');
+      bBubble.className = 'chat-bubble bot';
+      bBubble.textContent = data.reply || data.error || 'Error processing query.';
+      if (Array.isArray(data.suggestions) && data.suggestions.length) {
+        const linksWrap = document.createElement('div');
+        linksWrap.className = 'mt-2 d-flex flex-wrap gap-2';
+        data.suggestions.forEach(item => {
+          const a = document.createElement('a');
+          a.href = item.url;
+          a.className = 'badge text-bg-success text-decoration-none p-2';
+          a.textContent = `${item.name} — ₹${item.price} (${item.stock} left)`;
+          linksWrap.appendChild(a);
+        });
+        bBubble.appendChild(linksWrap);
+      }
+      box.appendChild(bBubble);
+    } catch (err) {
+      const bBubble = document.createElement('div');
+      bBubble.className = 'chat-bubble bot';
+      bBubble.textContent = 'Network error. Please retry.';
+      box.appendChild(bBubble);
+    }
+    box.scrollTop = box.scrollHeight;
+  });
+});
+</script>
+{% endblock %}

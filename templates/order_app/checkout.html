@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}Checkout &amp; Payment — Anvay{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <form method="post" action="{% url 'checkout' %}" class="needs-validation">
+      {% csrf_token %}
+      <div class="card-anvay p-4 mb-4">
+        <h4 class="fw-bold mb-3"><i class="bi bi-geo-alt text-success me-2"></i>Confirm Delivery Details</h4>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Recipient Name</label>
+            <input type="text" class="form-control bg-light" value="{{ customer.c_name }}" readonly>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Phone Number</label>
+            <input type="tel" name="c_phone" class="form-control" maxlength="13" pattern="(?:\+?91)?[6-9]\d{9}" title="Enter a valid 10-digit Indian mobile number starting with 6-9 (optional +91)" value="{{ entered_phone|default:customer.c_phone }}" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Delivery Address</label>
+            <textarea name="c_addrs" class="form-control" rows="2" minlength="5" maxlength="100" required>{{ entered_addrs|default:customer.c_addrs }}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-anvay p-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h4 class="fw-bold mb-0"><i class="bi bi-credit-card text-success me-2"></i>Select Payment Method</h4>
+          {% if razorpay_live %}
+            <span class="badge bg-success"><i class="bi bi-patch-check me-1"></i>Razorpay Test Keys Active</span>
+          {% else %}
+            <span class="badge bg-warning text-dark"><i class="bi bi-lightning me-1"></i>Razorpay Simulator Mode</span>
+          {% endif %}
+        </div>
+        <p class="small text-muted mb-3">
+          You will see our animated coin verification countdown and be redirected to the <strong>Razorpay Payment Page</strong> in seconds to complete ₹{{ grand_total }} securely.
+        </p>
+
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-3">
+            <label class="card p-3 h-100 cursor-pointer">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="pay_method" value="UPI" {% if not entered_pay_method or entered_pay_method == 'UPI' %}checked{% endif %}>
+                <span class="form-check-label fw-bold d-block">UPI / QR</span>
+                <small class="text-muted">GPay, PhonePe, Paytm</small>
+              </div>
+            </label>
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="card p-3 h-100 cursor-pointer">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="pay_method" value="Card" {% if entered_pay_method == 'Card' %}checked{% endif %}>
+                <span class="form-check-label fw-bold d-block">Card</span>
+                <small class="text-muted">Visa, Mastercard, RuPay</small>
+              </div>
+            </label>
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="card p-3 h-100 cursor-pointer">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="pay_method" value="NetBanking" {% if entered_pay_method == 'NetBanking' %}checked{% endif %}>
+                <span class="form-check-label fw-bold d-block">Net Banking</span>
+                <small class="text-muted">SBI, HDFC, ICICI &amp; more</small>
+              </div>
+            </label>
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="card p-3 h-100 cursor-pointer">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="pay_method" value="Wallet" {% if entered_pay_method == 'Wallet' %}checked{% endif %}>
+                <span class="form-check-label fw-bold d-block">Wallet</span>
+                <small class="text-muted">MobiKwik (OTP)</small>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-anvay btn-lg w-100">
+          <i class="bi bi-arrow-right-circle me-2"></i>Proceed to Razorpay Payment Page (₹{{ grand_total }})
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card-anvay p-4">
+      <h5 class="fw-bold mb-3">Items in Order ({{ items|length }})</h5>
+      <ul class="list-group list-group-flush mb-3">
+        {% for item in items %}
+          <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-semibold">{{ item.product.p_name }}</div>
+              <small class="text-muted">Qty: {{ item.quantity }} &times; ₹{{ item.product.p_price }}</small>
+            </div>
+            <span class="fw-bold">₹{{ item.line_total }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="d-flex justify-content-between fs-5 fw-bold border-top pt-3">
+        <span>Total Payable</span>
+        <span class="text-success">₹{{ grand_total }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

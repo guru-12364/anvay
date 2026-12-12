@@ -1,0 +1,219 @@
+{% extends 'base.html' %}
+
+{% block title %}Executive Platform Report — Anvay Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2 no-print">
+  <div>
+    <h2 class="fw-bold mb-0"><i class="bi bi-file-earmark-bar-graph text-success me-2"></i>Anvay Platform Executive Report</h2>
+    <p class="text-muted mb-0">Easy-to-read business, fulfillment, payment &amp; inventory report &bull; <strong>{{ report.period_label }}</strong></p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Dashboard</a>
+    <a href="{% url 'admin_report_pdf' %}?period={{ report.period }}&start={{ report.start_date }}&end={{ report.end_date }}" class="btn btn-anvay btn-sm">
+      <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF
+    </a>
+    <button type="button" onclick="window.print()" class="btn btn-outline-anvay btn-sm">
+      <i class="bi bi-printer me-1"></i>Print Report
+    </button>
+    <a href="{% url 'admin_orders_csv' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-filetype-csv me-1"></i>Orders CSV</a>
+    <a href="{% url 'admin_payments_csv' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-filetype-csv me-1"></i>Payments CSV</a>
+  </div>
+</div>
+
+<div class="card-anvay p-3 mb-4 no-print">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label fw-semibold small mb-1">Report Timeframe</label>
+      <select name="period" id="repPeriodSelect" class="form-select form-select-sm" onchange="toggleCustomDates()">
+        <option value="all" {% if report.period == 'all' %}selected{% endif %}>All Time</option>
+        <option value="today" {% if report.period == 'today' %}selected{% endif %}>Today</option>
+        <option value="7d" {% if report.period == '7d' %}selected{% endif %}>Last 7 Days</option>
+        <option value="30d" {% if report.period == '30d' %}selected{% endif %}>Last 30 Days</option>
+        <option value="custom" {% if report.period == 'custom' %}selected{% endif %}>Custom Date Range</option>
+      </select>
+    </div>
+    <div class="col-md-3 {% if report.period != 'custom' %}d-none{% endif %}" id="repStartWrap">
+      <label class="form-label fw-semibold small mb-1">Start Date</label>
+      <input type="date" name="start" value="{{ report.start_date }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-3 {% if report.period != 'custom' %}d-none{% endif %}" id="repEndWrap">
+      <label class="form-label fw-semibold small mb-1">End Date</label>
+      <input type="date" name="end" value="{{ report.end_date }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-3">
+      <button type="submit" class="btn btn-anvay btn-sm"><i class="bi bi-funnel me-1"></i>Generate Report</button>
+    </div>
+  </form>
+</div>
+
+<div class="card-anvay p-4 p-md-5">
+  <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4">
+    <div>
+      <h3 class="fw-bold text-success mb-1">ANVAY — Platform Summary Report</h3>
+      <div class="text-muted small">Period Covered: <strong>{{ report.period_label }}</strong></div>
+    </div>
+    <div class="text-end small text-muted">
+      <div>Generated on: <strong>{{ report.generated_on|date:"d M Y" }}</strong></div>
+      <div>Prepared for: <strong>{{ admin_user.a_name }}</strong></div>
+    </div>
+  </div>
+
+  <!-- 1. At-a-Glance Summary -->
+  <div class="p-3 rounded-3 mb-4" style="background:#f1f8f4; border-left: 4px solid #2d6a4f;">
+    <h5 class="fw-bold text-success mb-2"><i class="bi bi-lightbulb me-1"></i>Key Executive Takeaways</h5>
+    <ul class="mb-0 ps-3">
+      {% for item in report.insights %}
+        <li class="mb-1">{{ item }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <!-- 2. Core Financial & Operational Metrics -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="border rounded-3 p-3 text-center h-100">
+        <div class="small text-muted">Net Revenue (After Refunds)</div>
+        <div class="fs-4 fw-bold text-success">₹{{ report.net_revenue }}</div>
+        <div class="small text-muted">Gross: ₹{{ report.gross_paid }} &bull; Avg Order: ₹{{ report.avg_order_value }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="border rounded-3 p-3 text-center h-100">
+        <div class="small text-muted">Orders &amp; Delivery Rate</div>
+        <div class="fs-4 fw-bold text-success">{{ report.total_orders }} Orders</div>
+        <div class="small text-muted">{{ report.fulfillment_rate }}% delivered ({{ report.delivered_count }}/{{ report.total_orders }})</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="border rounded-3 p-3 text-center h-100">
+        <div class="small text-muted">Verified Marketplace Users</div>
+        <div class="fs-4 fw-bold text-success">{{ report.verified_gardeners }}/{{ report.total_gardeners }}</div>
+        <div class="small text-muted">Nurseries verified &bull; {{ report.total_customers }} Customers</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="border rounded-3 p-3 text-center h-100">
+        <div class="small text-muted">Refunds &amp; Cancellations</div>
+        <div class="fs-4 fw-bold text-danger">₹{{ report.refunded_amt }}</div>
+        <div class="small text-muted">{{ report.refund_count }} refund(s) &bull; {{ report.cancelled_count }} cancelled</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Payment Method & Order Status Breakdown -->
+  <div class="row g-4 mb-4">
+    <div class="col-md-6">
+      <h5 class="fw-bold mb-3">Payment Method Breakdown</h5>
+      <table class="table table-sm align-middle">
+        <thead class="table-light"><tr><th>Method</th><th class="text-end">Txns</th><th class="text-end">Amount</th><th class="text-end">Share</th></tr></thead>
+        <tbody>
+          {% for m in report.payment_methods %}
+            <tr>
+              <td class="fw-semibold">{{ m.label }}</td>
+              <td class="text-end">{{ m.count }}</td>
+              <td class="text-end">₹{{ m.amount }}</td>
+              <td class="text-end">{{ m.share_pct }}%</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="col-md-6">
+      <h5 class="fw-bold mb-3">Order Fulfillment Breakdown</h5>
+      <table class="table table-sm align-middle">
+        <thead class="table-light"><tr><th>Order Status</th><th class="text-end">Orders</th><th class="text-end">Share</th></tr></thead>
+        <tbody>
+          {% for s in report.status_breakdown %}
+            <tr>
+              <td><span class="badge badge-botanical">{{ s.status }}</span></td>
+              <td class="text-end fw-semibold">{{ s.count }}</td>
+              <td class="text-end">{{ s.share_pct }}%</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. Top Nurseries & Best-Selling Products -->
+  <div class="row g-4 mb-4">
+    <div class="col-md-6">
+      <h5 class="fw-bold mb-3">Top Nurseries by Paid Revenue</h5>
+      <table class="table table-sm align-middle">
+        <thead class="table-light"><tr><th>Nursery</th><th class="text-end">Orders</th><th class="text-end">Revenue</th></tr></thead>
+        <tbody>
+          {% for n in report.top_nurseries %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ n.o_id__p_id__g_id__g_business_name }}</div>
+                <small class="text-muted">{{ n.o_id__p_id__g_id__g_name }}</small>
+              </td>
+              <td class="text-end">{{ n.orders_count }}</td>
+              <td class="text-end fw-bold text-success">₹{{ n.revenue }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3" class="text-muted text-center">No paid nursery orders in this period.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="col-md-6">
+      <h5 class="fw-bold mb-3">Best-Selling Products</h5>
+      <table class="table table-sm align-middle">
+        <thead class="table-light"><tr><th>Product</th><th class="text-end">Units</th><th class="text-end">Revenue</th></tr></thead>
+        <tbody>
+          {% for p in report.top_products %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ p.o_id__p_id__p_name }}</div>
+                <small class="text-muted">{{ p.o_id__p_id__p_category }} &bull; {{ p.o_id__p_id__g_id__g_business_name }}</small>
+              </td>
+              <td class="text-end">{{ p.units }}</td>
+              <td class="text-end fw-bold text-success">₹{{ p.revenue }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3" class="text-muted text-center">No product sales in this period.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 5. Low Stock & Attention Items -->
+  <h5 class="fw-bold mb-3">Inventory Attention Required (Low / Out-of-Stock Products)</h5>
+  <table class="table table-sm align-middle mb-0">
+    <thead class="table-light"><tr><th>Product</th><th>Nursery</th><th>Approval</th><th class="text-end">Remaining Stock</th></tr></thead>
+    <tbody>
+      {% for item in report.low_stock_products %}
+        <tr>
+          <td class="fw-semibold">{{ item.p_name }}</td>
+          <td>{{ item.g_id.g_business_name }}</td>
+          <td>{% if item.is_approved %}<span class="badge bg-success">Approved</span>{% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}</td>
+          <td class="text-end">
+            {% if item.p_stock == 0 %}
+              <span class="badge bg-danger">Out of Stock</span>
+            {% else %}
+              <span class="badge bg-warning text-dark">{{ item.p_stock }} left</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="text-success text-center">All products have healthy inventory (&gt; 5 units).</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleCustomDates() {
+  const sel = document.getElementById('repPeriodSelect');
+  const show = sel && sel.value === 'custom';
+  document.getElementById('repStartWrap').classList.toggle('d-none', !show);
+  document.getElementById('repEndWrap').classList.toggle('d-none', !show);
+}
+</script>
+{% endblock %}

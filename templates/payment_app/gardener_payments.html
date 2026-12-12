@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Nursery Earnings &amp; Payments — Anvay{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-0">Received Payments</h2>
+    <p class="text-muted mb-0">Track customer settlements and refunds for your nursery orders.</p>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card-anvay kpi-card p-3">
+      <div class="text-muted small">Settled Payments (Paid)</div>
+      <div class="fs-2 fw-bold text-success">₹{{ total_paid }}</div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card-anvay kpi-card p-3">
+      <div class="text-muted small">Refunded Amount</div>
+      <div class="fs-2 fw-bold text-warning">₹{{ total_refunded }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card-anvay p-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Pay ID</th><th>Customer</th><th>Product / Order</th><th>Method</th><th>Amount</th><th>Status</th><th>Date</th><th class="text-end">Docs</th></tr>
+      </thead>
+      <tbody>
+        {% for pay in payments %}
+          <tr>
+            <td>#{{ pay.pay_id }}</td>
+            <td>{{ pay.c_id.c_name }}</td>
+            <td>{{ pay.o_id.p_id.p_name }}<br><code>{{ pay.o_id.o_track_no }}</code></td>
+            <td>{{ pay.pay_method }}</td>
+            <td class="fw-bold">₹{{ pay.pay_amount }}</td>
+            <td><span class="badge {% if pay.pay_status == 'Paid' %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ pay.pay_status }}</span></td>
+            <td>{{ pay.pay_date }}</td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'payment_receipt_html' pay.pay_id %}" class="btn btn-sm btn-outline-secondary">Receipt</a>
+              <a href="{% url 'order_invoice_html' pay.o_id_id %}" class="btn btn-sm btn-outline-anvay">Invoice</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="text-center text-muted py-4">No payment records yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

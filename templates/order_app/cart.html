@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}Shopping Cart — Anvay{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2 class="fw-bold mb-0"><i class="bi bi-cart3 text-success me-2"></i>Your Nursery Cart</h2>
+  <a href="{% url 'product_catalog' %}" class="btn btn-outline-anvay btn-sm">Continue Shopping</a>
+</div>
+
+{% if items %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card-anvay p-4">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>Product</th><th>Unit Price</th><th>Quantity</th><th>Subtotal</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    {% if item.product.p_image %}
+                      <img src="{{ item.product.p_image.url }}" width="52" height="52" class="rounded object-fit-cover" alt="{{ item.product.p_name }}">
+                    {% endif %}
+                    <div>
+                      <a href="{% url 'product_detail' item.product.p_id %}" class="fw-bold text-dark text-decoration-none">{{ item.product.p_name }}</a>
+                      <div class="small text-muted">{{ item.product.g_id.g_business_name }} &bull; Stock: {{ item.product.p_stock }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>₹{{ item.product.p_price }}</td>
+                <td>
+                  <form method="post" action="{% url 'update_cart' item.product.p_id %}" class="d-flex gap-1 needs-validation" style="max-width:130px;">
+                    {% csrf_token %}
+                    <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.product.p_stock }}" class="form-control form-control-sm" required>
+                    <button type="submit" class="btn btn-sm btn-outline-anvay">Set</button>
+                  </form>
+                </td>
+                <td class="fw-bold text-success">₹{{ item.line_total }}</td>
+                <td>
+                  <form method="post" action="{% url 'remove_from_cart' item.product.p_id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card-anvay p-4">
+      <h5 class="fw-bold mb-3">Order Summary</h5>
+      <div class="d-flex justify-content-between mb-2">
+        <span class="text-muted">Items ({{ cart_count }})</span>
+        <span>₹{{ grand_total }}</span>
+      </div>
+      <div class="d-flex justify-content-between mb-3">
+        <span class="text-muted">Eco-Safe Packaging</span>
+        <span class="text-success fw-semibold">FREE</span>
+      </div>
+      <hr>
+      <div class="d-flex justify-content-between mb-4 fs-5 fw-bold">
+        <span>Total</span>
+        <span class="text-success">₹{{ grand_total }}</span>
+      </div>
+      <div class="d-grid">
+        <a href="{% url 'checkout' %}" class="btn btn-anvay btn-lg">Proceed to Checkout</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="card-anvay p-5 text-center">
+  <i class="bi bi-cart-x display-3 text-muted mb-3"></i>
+  <h4 class="fw-bold">Your cart is empty</h4>
+  <p class="text-muted mb-4">Explore approved indoor plants, outdoor blooms, seeds, and gardening services.</p>
+  <a href="{% url 'product_catalog' %}" class="btn btn-anvay">Browse Catalog</a>
+</div>
+{% endif %}
+{% endblock %}

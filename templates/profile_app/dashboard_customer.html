@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block title %}Customer Dashboard — Anvay{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-0">Hello, {{ customer.c_name }}</h2>
+    <p class="text-muted mb-0">Login ID: <code>{{ customer.c_login_id }}</code> &bull; {{ customer.c_addrs }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'product_catalog' %}" class="btn btn-anvay"><i class="bi bi-shop me-1"></i>Browse Plants</a>
+    <a href="{% url 'chatbot_page' %}" class="btn btn-outline-anvay"><i class="bi bi-robot me-1"></i>AI Care Bot</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card-anvay kpi-card p-3">
+      <div class="text-muted small">Total Orders</div>
+      <div class="fs-2 fw-bold text-success">{{ order_count }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card-anvay kpi-card p-3">
+      <div class="text-muted small">Active Deliveries</div>
+      <div class="fs-2 fw-bold text-success">{{ active_orders_count }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card-anvay kpi-card p-3">
+      <div class="text-muted small">Total Paid</div>
+      <div class="fs-2 fw-bold text-success">₹{{ total_spent }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card-anvay p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Recent Orders</h5>
+        <a href="{% url 'customer_orders' %}" class="small text-success fw-semibold">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Track No</th>
+              <th>Item</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for o in recent_orders %}
+              <tr>
+                <td><code>{{ o.o_track_no }}</code></td>
+                <td>{{ o.p_id.p_name }} (x{{ o.o_quantity }})</td>
+                <td>₹{{ o.o_total_amt }}</td>
+                <td><span class="badge badge-botanical">{{ o.o_status }}</span></td>
+                <td><a href="{% url 'order_detail' o.o_id %}" class="btn btn-sm btn-outline-anvay">Track</a></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-muted text-center py-3">No orders yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card-anvay p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Recent Payment Receipts</h5>
+        <a href="{% url 'customer_payments' %}" class="small text-success fw-semibold">All Receipts</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for pay in recent_payments %}
+          <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-semibold">₹{{ pay.pay_amount }} &bull; {{ pay.pay_method }}</div>
+              <small class="text-muted">Order #{{ pay.o_id_id }} ({{ pay.pay_status }})</small>
+            </div>
+            <a href="{% url 'payment_receipt_html' pay.pay_id %}" class="btn btn-sm btn-outline-anvay">Receipt</a>
+          </li>
+        {% empty %}
+          <li class="list-group-item px-0 text-muted">No payments recorded yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

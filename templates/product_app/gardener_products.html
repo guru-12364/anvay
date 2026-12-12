@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}My Nursery Products — Anvay{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-0">My Nursery Listings</h2>
+    <p class="text-muted mb-0">Add plants/services, update live stock counts, and edit care descriptions.</p>
+  </div>
+  <a href="{% url 'add_product' %}" class="btn btn-anvay"><i class="bi bi-plus-circle me-1"></i>Add New Product</a>
+</div>
+
+<div class="card-anvay p-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Product</th><th>Category</th><th>Price</th><th>Live Stock Update</th><th>Approval</th><th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                {% if p.p_image %}
+                  <img src="{{ p.p_image.url }}" alt="{{ p.p_name }}" width="46" height="46" class="rounded object-fit-cover">
+                {% endif %}
+                <div>
+                  <div class="fw-bold">{{ p.p_name }}</div>
+                  <small class="text-muted">{{ p.p_description|truncatechars:45 }}</small>
+                </div>
+              </div>
+            </td>
+            <td><span class="badge badge-botanical">{{ p.p_category }}</span></td>
+            <td class="fw-semibold">₹{{ p.p_price }}</td>
+            <td>
+              <form method="post" action="{% url 'update_stock' p.p_id %}" class="d-flex gap-1 align-items-center" style="max-width:165px;">
+                {% csrf_token %}
+                <input type="number" name="p_stock" value="{{ p.p_stock }}" min="0" class="form-control form-control-sm">
+                <button class="btn btn-sm btn-outline-anvay" type="submit">Save</button>
+              </form>
+            </td>
+            <td>
+              {% if p.is_approved %}
+                <span class="badge bg-success">Approved</span>
+              {% else %}
+                <span class="badge bg-warning text-dark">Pending Admin</span>
+              {% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'product_detail' p.p_id %}" class="btn btn-sm btn-outline-secondary">View</a>
+              <a href="{% url 'edit_product' p.p_id %}" class="btn btn-sm btn-outline-primary">Edit</a>
+              <form method="post" action="{% url 'delete_product' p.p_id %}" class="d-inline" onsubmit="return confirm('Delete {{ p.p_name }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-4">You haven't listed any products yet. Click "Add New Product" to start!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

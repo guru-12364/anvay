@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Official Invoice INV-{{ order.o_id }} — Anvay{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+  <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
+  <div class="d-flex gap-2">
+    <button onclick="window.print()" class="btn btn-outline-anvay btn-sm"><i class="bi bi-printer me-1"></i>Print Invoice</button>
+    <a href="{% url 'order_invoice_pdf' order.o_id %}" class="btn btn-anvay btn-sm"><i class="bi bi-file-pdf me-1"></i>Download PDF Invoice</a>
+  </div>
+</div>
+
+<div class="card-anvay p-4 p-md-5 mx-auto" style="max-width:840px;">
+  <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+    <div>
+      <h2 class="fw-bold text-success mb-1"><i class="bi bi-flower1 me-2"></i>ANVAY</h2>
+      <div class="small text-muted">Official Marketplace Tax Invoice</div>
+    </div>
+    <div class="text-end">
+      <h4 class="fw-bold mb-0">INVOICE #INV-{{ order.o_id|stringformat:"05d" }}</h4>
+      <div class="small text-muted">Order Date: {{ order.o_date }}</div>
+      <div class="small text-muted">Track No: <code>{{ order.o_track_no }}</code></div>
+    </div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-md-6">
+      <h6 class="text-uppercase text-muted small fw-bold">Sold By (Nursery)</h6>
+      <div class="fw-bold">{{ order.p_id.g_id.g_business_name }}</div>
+      <div class="small text-muted">{{ order.p_id.g_id.g_name }} &bull; {{ order.p_id.g_id.g_addrs }}</div>
+      <div class="small text-muted">GSTIN: {{ order.p_id.g_id.g_gst_no|default:"Unregistered / Exempt" }}</div>
+    </div>
+    <div class="col-md-6 text-md-end">
+      <h6 class="text-uppercase text-muted small fw-bold">Billed &amp; Shipped To</h6>
+      <div class="fw-bold">{{ order.c_id.c_name }}</div>
+      <div class="small text-muted">{{ order.c_id.c_addrs }}</div>
+      <div class="small text-muted">{{ order.c_id.c_email }} &bull; {{ order.c_id.c_phone }}</div>
+    </div>
+  </div>
+
+  <div class="table-responsive mb-4">
+    <table class="table table-bordered align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Item Description</th><th>Category</th><th class="text-end">Unit Price</th><th class="text-end">Qty</th><th class="text-end">Total</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>{{ order.p_id.p_name }}</strong><br><small class="text-muted">{{ order.p_id.p_description }}</small></td>
+          <td>{{ order.p_id.p_category }}</td>
+          <td class="text-end">₹{{ order.p_id.p_price }}</td>
+          <td class="text-end">{{ order.o_quantity }}</td>
+          <td class="text-end fw-bold">₹{{ order.o_total_amt }}</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr class="table-success">
+          <th colspan="4" class="text-end">Grand Total (INR)</th>
+          <th class="text-end fs-5">₹{{ order.o_total_amt }}</th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center small text-muted pt-3 border-top">
+    <span>Order Status: <strong>{{ order.o_status }}</strong></span>
+    <span>Payment Status: <strong>{% if payment %}{{ payment.pay_status }} ({{ payment.pay_method }}){% else %}Unpaid{% endif %}</strong></span>
+  </div>
+</div>
+{% endblock %}

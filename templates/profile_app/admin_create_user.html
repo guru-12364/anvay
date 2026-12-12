@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block title %}Add {{ target_role }} — Anvay Admin{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card-anvay p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0">Create Verified {{ target_role }}</h4>
+        <a href="{% url 'manage_users' %}" class="btn btn-sm btn-outline-secondary">Back to Users</a>
+      </div>
+      <form method="post" class="needs-validation">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="row g-3">
+          {% for field in form %}
+            <div class="{% if 'addrs' in field.name %}col-12{% else %}col-md-6{% endif %}">
+              <label class="form-label fw-semibold">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}
+                <div class="text-danger small mt-1">{{ field.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+        <div class="mt-4">
+          <button type="submit" class="btn btn-anvay">Create {{ target_role }} Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

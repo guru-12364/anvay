@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}Botanical Catalog — Anvay{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div class="nav nav-pills gap-2">
+    <a href="{% url 'product_catalog' %}?type=all" class="nav-link {% if item_type == 'all' and not selected_category %}active{% endif %}">All Offerings ({{ total_all_count }})</a>
+    <a href="{% url 'product_catalog' %}?type=products" class="nav-link {% if item_type == 'products' %}active{% endif %}">Plants &amp; Supplies ({{ total_products_count }})</a>
+    <a href="{% url 'product_catalog' %}?type=services" class="nav-link {% if item_type == 'services' or selected_category == 'Service' %}active{% endif %}">Gardening Services ({{ total_services_count }})</a>
+  </div>
+  <a href="{% url 'nearby_gardeners' %}" class="btn btn-sm btn-outline-anvay">
+    <i class="bi bi-geo-alt-fill me-1"></i>Find Nearby Gardeners Map
+  </a>
+</div>
+
+<div class="card-anvay p-4 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label fw-semibold small">Search Plants &amp; Services</label>
+      <input type="text" name="q" value="{{ query }}" maxlength="50" class="form-control" placeholder="Monstera, seeds, setup...">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label fw-semibold small">Category</label>
+      <select name="category" class="form-select">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label fw-semibold small">Min Price (₹)</label>
+      <input type="number" name="min_price" value="{{ min_price }}" min="0" max="100000" step="1" class="form-control" placeholder="0">
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label fw-semibold small">Max Price (₹)</label>
+      <input type="number" name="max_price" value="{{ max_price }}" min="0" max="100000" step="1" class="form-control" placeholder="5000">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label fw-semibold small">Sort By</label>
+      <select name="sort" class="form-select">
+        <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest</option>
+        <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+        <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+        <option value="rating" {% if sort == 'rating' %}selected{% endif %}>Top Rated</option>
+      </select>
+    </div>
+    <div class="col-md-1 d-grid">
+      <button type="submit" class="btn btn-anvay" title="Apply Filters"><i class="bi bi-funnel"></i></button>
+    </div>
+    <div class="col-12 mt-2">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="in_stock" value="1" id="inStockOnly" {% if in_stock %}checked{% endif %} onchange="this.form.submit()">
+        <label class="form-check-label small fw-semibold" for="inStockOnly">Show In-Stock Items Only</label>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-bold mb-0">Approved Nursery Catalog ({{ products|length }})</h4>
+  {% if query or selected_category or min_price or max_price or in_stock %}
+    <a href="{% url 'product_catalog' %}" class="btn btn-sm btn-outline-secondary">Clear Filters</a>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  {% for p in products %}
+    <div class="col-sm-6 col-lg-3">
+      <div class="card-anvay card-anvay-hover h-100 d-flex flex-column">
+        <a href="{% url 'product_detail' p.p_id %}" class="product-img-wrap text-decoration-none">
+          {% if p.p_image %}
+            <img src="{{ p.p_image.url }}" alt="{{ p.p_name }}">
+          {% else %}
+            <i class="bi bi-flower2 fs-1 text-success"></i>
+          {% endif %}
+        </a>
+        <div class="p-3 d-flex flex-column flex-grow-1">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            {% if p.p_category == 'Service' %}
+              <span class="badge bg-success-subtle text-success"><i class="bi bi-wrench-adjustable me-1"></i>Service</span>
+              {% if p.p_stock > 0 %}
+                <small class="text-success fw-semibold">{{ p.p_stock }} slots open</small>
+              {% else %}
+                <small class="text-danger fw-semibold">Fully booked</small>
+              {% endif %}
+            {% else %}
+              <span class="badge badge-botanical">{{ p.p_category }}</span>
+              {% if p.p_stock > 0 %}
+                <small class="text-success fw-semibold">{{ p.p_stock }} in stock</small>
+              {% else %}
+                <small class="text-danger fw-semibold">Out of stock</small>
+              {% endif %}
+            {% endif %}
+          </div>
+          <h6 class="fw-bold mb-1">
+            <a href="{% url 'product_detail' p.p_id %}" class="text-dark text-decoration-none">{{ p.p_name }}</a>
+          </h6>
+          <div class="small text-muted mb-1">
+            <i class="bi bi-shop me-1"></i>{{ p.g_id.g_business_name }}
+            {% if p.avg_rating %}
+              <span class="ms-2 text-warning"><i class="bi bi-star-fill"></i> {{ p.avg_rating|floatformat:1 }}</span>
+            {% endif %}
+          </div>
+          <p class="small text-muted flex-grow-1 mb-3">{{ p.p_description|truncatechars:70 }}</p>
+          <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+            <span class="fw-bold text-success fs-5">₹{{ p.p_price }}</span>
+            <div class="d-flex gap-1">
+              <a href="{% url 'product_detail' p.p_id %}" class="btn btn-sm btn-outline-anvay">Details</a>
+              {% if current_role == 'Customer' and p.p_stock > 0 %}
+                <form method="post" action="{% url 'add_to_cart' p.p_id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="quantity" value="1">
+                  <button type="submit" class="btn btn-sm btn-anvay" title="Add to Cart"><i class="bi bi-cart-plus"></i></button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="card-anvay p-5 text-center text-muted">
+        No approved products matched your search criteria.
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

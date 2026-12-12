@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}Razorpay Gateway Settings — Anvay Admin{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card-anvay p-4 p-md-5">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h3 class="fw-bold mb-0"><i class="bi bi-credit-card-2-front text-success me-2"></i>Razorpay Gateway Configuration</h3>
+          <p class="text-muted small mb-0">Connect real Razorpay Test Mode API keys or use the built-in interactive simulator.</p>
+        </div>
+        {% if has_live_keys %}
+          <span class="badge bg-success">Live Test Keys Active</span>
+        {% else %}
+          <span class="badge bg-warning text-dark">Simulator Active</span>
+        {% endif %}
+      </div>
+
+      <form method="post" class="needs-validation">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Razorpay Key ID</label>
+          <input type="text" name="razorpay_key_id" class="form-control" maxlength="80" pattern="rzp_(test|live)_[A-Za-z0-9]{4,60}" title="Must start with rzp_test_ or rzp_live_ followed by alphanumeric characters" value="{{ cfg.razorpay_key_id|default:active_key_id }}" placeholder="rzp_test_xxxxxxxxxxxx" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Razorpay Key Secret</label>
+          <input type="password" name="razorpay_key_secret" class="form-control" minlength="6" maxlength="120" value="{{ cfg.razorpay_key_secret|default:'' }}" placeholder="Enter Razorpay Key Secret" required>
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold">Razorpay Webhook Secret <span class="text-muted small">(Optional)</span></label>
+          <input type="password" name="razorpay_webhook_secret" class="form-control" minlength="6" maxlength="120" value="{{ cfg.razorpay_webhook_secret|default:'' }}" placeholder="Enter Webhook Secret from Razorpay Dashboard">
+          <div class="form-text">
+            Webhook Endpoint URL: <code>{{ webhook_url }}</code> (Events: <code>payment.captured</code>, <code>refund.processed</code>)
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+          <button type="submit" name="action" value="save" class="btn btn-anvay">Save Keys</button>
+          <button type="submit" name="action" value="test" class="btn btn-outline-primary">Save &amp; Test Connection</button>
+          <button type="submit" name="action" value="clear" formnovalidate class="btn btn-outline-danger ms-auto">Clear Keys (Use Simulator)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
