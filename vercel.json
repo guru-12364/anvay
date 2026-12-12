@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "https://anvay-backend.onrender.com/$1"
+      "destination": "https://anvay-backend-gcb8.onrender.com/$1"
     }
   ]
 }
