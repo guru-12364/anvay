@@ -117,17 +117,15 @@ class RazorpayRedirectAndCoopTests(TestCase):
         self.assertEqual(self.product.p_stock, 3)
         self.assertEqual(Order.objects.count(), 1)
         pay = Payment.objects.get()
-        self.assertEqual(resp.url, reverse('payment_verified_coin', args=[pay.pay_id]))
+        self.assertEqual(resp.url, reverse('payment_receipt_html', args=[pay.pay_id]))
         self.assertEqual(pay.pay_method, 'NetBanking')
         self.assertEqual(pay.pay_amount, Decimal('500.00'))
         meta = PaymentTransactionMeta.objects.get(payment=pay)
         self.assertEqual(meta.razorpay_payment_id, 'pay_cb_01')
 
-        verified_resp = fresh_client.get(resp.url)
-        self.assertEqual(verified_resp.status_code, 200)
-        self.assertContains(verified_resp, 'anvay-gold-coin')
-        self.assertContains(verified_resp, 'verifiedCountdownSec')
-        self.assertContains(verified_resp, reverse('payment_receipt_html', args=[pay.pay_id]))
+        receipt_resp = fresh_client.get(resp.url)
+        self.assertEqual(receipt_resp.status_code, 200)
+        self.assertContains(receipt_resp, 'pay_cb_01')
 
     def test_hosted_callback_reports_razorpay_error_description(self):
         ctx_token = signing.dumps(
@@ -142,7 +140,7 @@ class RazorpayRedirectAndCoopTests(TestCase):
         )
         self.assertContains(resp, 'Bank server timed out')
 
-    def test_gateway_page_uses_hosted_embedded_and_respects_manual_cancel(self):
+    def test_gateway_page_uses_udyamnari_razorpay_modal_and_handler(self):
         client = Client()
         self._login_customer(client)
         with patch('payment_app.views.create_gateway_order') as mock_create:
@@ -154,23 +152,45 @@ class RazorpayRedirectAndCoopTests(TestCase):
                 'amount': 50000,
                 'currency': 'INR',
             }
-            resp_auto = client.get(reverse('razorpay_gateway'))
-            resp_manual = client.get(f"{reverse('razorpay_gateway')}?manual=1")
+            resp = client.get(reverse('razorpay_gateway'))
 
-        self.assertEqual(resp_auto.status_code, 200)
-        self.assertContains(resp_auto, 'https://api.razorpay.com/v1/checkout/embedded')
-        self.assertContains(resp_auto, 'coinRedirectStage')
-        self.assertContains(resp_auto, 'anvay-gold-coin')
-        self.assertContains(resp_auto, 'rzpCountdownSec')
-        self.assertContains(resp_auto, 'manual=1')
-        self.assertTrue(resp_auto.context['auto_redirect_hosted'])
-        self.assertFalse(resp_manual.context['auto_redirect_hosted'])
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'rzpLiveBtn')
+        self.assertContains(resp, 'simPaymentModal')
+        self.assertContains(resp, 'method-card')
+        self.assertNotContains(resp, 'anvay-gold-coin')
+        self.assertNotContains(resp, 'api.razorpay.com/v1/checkout/embedded')
 
-    def test_simulator_gateway_includes_rolling_coin_stage(self):
+        with (
+            patch('payment_app.views._verify_razorpay_signature', return_value=True),
+            patch(
+                'payment_app.views._resolve_razorpay_payment_details',
+                return_value=('UPI', 'UPI (okicici)'),
+            ),
+        ):
+            post_resp = client.post(
+                reverse('razorpay_gateway'),
+                data={
+                    'pay_method': 'UPI',
+                    'method_detail': 'UPI via Razorpay',
+                    'razorpay_order_id': 'order_test_888',
+                    'razorpay_payment_id': 'pay_live_888',
+                    'razorpay_signature': 'sig_live_888',
+                    'is_simulated': 'false',
+                },
+            )
+        self.assertEqual(post_resp.status_code, 302)
+        pay = Payment.objects.get()
+        self.assertEqual(post_resp.url, reverse('payment_receipt_html', args=[pay.pay_id]))
+
+    def test_simulator_gateway_includes_udyamnari_modal_and_no_coin(self):
         client = Client()
         self._login_customer(client)
         resp = client.get(f"{reverse('razorpay_gateway')}?sim=1")
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, 'simCoinStage')
-        self.assertContains(resp, 'anvay-gold-coin')
-        self.assertContains(resp, 'simCountdownSec')
+        self.assertContains(resp, 'openSimModalBtn')
+        self.assertContains(resp, 'simPaymentModal')
+        self.assertContains(resp, 'simConfirmBtn')
+        self.assertContains(resp, 'Processing Payment...')
+        self.assertNotContains(resp, 'anvay-gold-coin')
+        self.assertNotContains(resp, 'simCountdownSec')

@@ -21,11 +21,19 @@
     }
 
     methodInputs.forEach((radio) => {
-      radio.addEventListener('change', () => syncMethodPanels(radio.value));
+      radio.addEventListener('change', () => {
+        methodInputs.forEach((r) => {
+          const card = r.closest('.method-card');
+          if (card) card.classList.toggle('border-success', r.checked);
+        });
+        syncMethodPanels(radio.value);
+      });
     });
 
     payBtn.addEventListener('click', async () => {
       const selectedMethod = getSelectedMethod();
+      const errAlert = document.getElementById('rzpErrorAlert');
+      if (errAlert) errAlert.classList.add('d-none');
       payBtn.disabled = true;
       payBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Initializing Checkout...';
 
@@ -40,60 +48,21 @@
         });
         const data = await resp.json();
         if (!resp.ok) {
-          alert(data.error || 'Could not initialize payment.');
+          if (errAlert) {
+            errAlert.textContent = data.error || 'Could not initialize payment.';
+            errAlert.classList.remove('d-none');
+          } else {
+            alert(data.error || 'Could not initialize payment.');
+          }
           return;
         }
         activeOrderData = data;
 
-        if (!data.simulated && data.callback_url) {
-          // Show 3D rolling coin stage for 2 seconds, then redirect top-level window to Razorpay Hosted Checkout
-          const form = document.createElement('form');
-          form.method = 'POST';
-          form.action = 'https://api.razorpay.com/v1/checkout/embedded';
-          const fields = {
-            key_id: data.key_id,
-            amount: String(data.amount),
-            order_id: data.razorpay_order_id,
-            name: 'Anvay Nursery & Gardens',
-            description: config.description || 'Plant & Gardening Order',
-            'prefill[name]': config.customerName || '',
-            'prefill[email]': config.customerEmail || '',
-            'prefill[contact]': (config.customerPhone || '').replace(/\s+/g, ''),
-            callback_url: data.callback_url,
-            cancel_url: window.location.href,
-          };
-          Object.entries(fields).forEach(([k, v]) => {
-            const inp = document.createElement('input');
-            inp.type = 'hidden';
-            inp.name = k;
-            inp.value = v;
-            form.appendChild(inp);
-          });
-          document.body.appendChild(form);
-          const coinStage = document.getElementById('payOrderCoinStage');
-          const secEl = document.getElementById('payOrderCountdownSec');
-          if (coinStage) {
-            coinStage.classList.remove('d-none');
-            payBtn.classList.add('d-none');
-            let rem = 2;
-            const t = setInterval(() => {
-              rem -= 1;
-              if (secEl) secEl.textContent = Math.max(rem, 0);
-              if (rem <= 0) {
-                clearInterval(t);
-                form.submit();
-              }
-            }, 1000);
-          } else {
-            form.submit();
-          }
-          return;
-        } else if (!data.simulated && window.Razorpay) {
-          const rzpMethodMap = { UPI: 'upi', Card: 'card', NetBanking: 'netbanking', Wallet: 'wallet' };
+        if (!data.simulated && window.Razorpay) {
           const rzpOpts = {
             key: data.key_id,
             amount: data.amount,
-            currency: data.currency,
+            currency: data.currency || 'INR',
             name: 'Anvay Nursery & Gardens',
             description: config.description || 'Plant & Gardening Order',
             order_id: data.razorpay_order_id,
@@ -101,15 +70,19 @@
               name: config.customerName || '',
               email: config.customerEmail || '',
               contact: (config.customerPhone || '').replace(/\s+/g, ''),
-              method: rzpMethodMap[selectedMethod] || 'upi',
             },
-            theme: { color: '#2d6a4f' },
-          };
-          if (data.callback_url) {
-            rzpOpts.callback_url = data.callback_url;
-            rzpOpts.redirect = true;
-          } else {
-            rzpOpts.handler = async function (response) {
+            theme: { color: '#1d573e' },
+            modal: {
+              ondismiss: function () {
+                if (errAlert) {
+                  errAlert.textContent = 'Razorpay checkout was closed before completing payment.';
+                  errAlert.classList.remove('d-none');
+                }
+              },
+            },
+            handler: async function (response) {
+              payBtn.disabled = true;
+              payBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing Payment...';
               await finalizePayment({
                 pay_method: selectedMethod,
                 method_detail: `${selectedMethod} via Razorpay`,
@@ -119,14 +92,19 @@
                 is_simulated: false,
                 order_id: config.orderId || null,
               });
-            };
-          }
+            },
+          };
           const rzp = new window.Razorpay(rzpOpts);
           rzp.on('payment.failed', function (response) {
             const errMsg = response.error && response.error.description
               ? response.error.description
-              : 'Payment authorization failed. Please try again.';
-            alert(`Razorpay Payment Failed: ${errMsg}`);
+              : 'Payment failed.';
+            if (errAlert) {
+              errAlert.textContent = errMsg;
+              errAlert.classList.remove('d-none');
+            } else {
+              alert(`Razorpay Payment Failed: ${errMsg}`);
+            }
           });
           rzp.open();
         } else {
@@ -187,7 +165,7 @@
         }
 
         confirmSimBtn.disabled = true;
-        confirmSimBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Authorizing...';
+        confirmSimBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing Payment...';
 
         await finalizePayment({
           pay_method: method,

@@ -677,143 +677,28 @@ code {
   box-shadow: 0 -6px 24px rgba(12, 38, 27, 0.08);
 }
 
-/* 3D Rolling Coin Payment Redirect Animation */
-.coin-roll-box {
-  background: radial-gradient(circle at 50% 0%, #ffffff 0%, #eef8f1 100%);
-  border: 1px solid #cce3d4;
-  border-radius: var(--anvay-radius-lg);
-  padding: 1.65rem 1.25rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+/* Payment Method Selection Cards (UdyamNari-style) */
+.method-card {
+  transition: all 0.2s ease;
+  border-color: var(--anvay-card-border);
+  cursor: pointer;
 }
 
-.coin-roll-stage {
-  position: relative;
-  width: 240px;
-  height: 92px;
-  margin: 0 auto 1rem;
-  perspective: 900px;
+.method-card:hover {
+  border-color: var(--anvay-primary);
+  background-color: #f4faf6;
 }
 
-.coin-roll-rail {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 14px;
-  height: 6px;
-  border-radius: 999px;
-  background: #dcebe1;
-  overflow: hidden;
+.method-card.border-success {
+  border-color: var(--anvay-primary) !important;
+  background-color: var(--anvay-light);
+  box-shadow: 0 6px 16px -6px rgba(20, 54, 40, 0.25);
 }
 
-.coin-roll-fill {
-  height: 100%;
-  width: 0%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--anvay-mid), var(--anvay-gold));
-  animation: anvayRailFill 3s linear forwards;
-}
-
-.coin-roll-fill.fast {
-  animation-duration: 2s;
-}
-
-.coin-mover {
-  position: absolute;
-  left: 14px;
-  bottom: 24px;
-  width: 56px;
-  height: 56px;
-  animation: anvayCoinTravel 3s cubic-bezier(0.35, 0.1, 0.25, 1) infinite;
-}
-
-.coin-mover.fast {
-  animation-duration: 2s;
-}
-
-.anvay-gold-coin {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  position: relative;
-  transform-style: preserve-3d;
-  background: radial-gradient(circle at 32% 28%, #fff4b8 0%, #f4c44e 38%, #d49b24 78%, #9e6b0b 100%);
-  border: 3px solid #ffe799;
-  box-shadow:
-    inset 0 0 0 3px rgba(158, 107, 11, 0.38),
-    0 8px 18px rgba(20, 54, 40, 0.22);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #5c3a00;
-  font-weight: 800;
-  font-size: 1.55rem;
-  text-shadow: 0 1px 0 rgba(255, 248, 200, 0.8);
-  animation: anvayCoinRollSpin 1.15s linear infinite;
-}
-
-.anvay-gold-coin::after {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  border: 1.5px dashed rgba(92, 58, 0, 0.42);
-  pointer-events: none;
-}
-
-.coin-ground-shadow {
-  position: absolute;
-  left: 22px;
-  bottom: 18px;
-  width: 40px;
-  height: 7px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(20, 54, 40, 0.28) 0%, transparent 72%);
-  animation: anvayShadowTravel 3s cubic-bezier(0.35, 0.1, 0.25, 1) infinite;
-}
-
-.coin-ground-shadow.fast {
-  animation-duration: 2s;
-}
-
-@keyframes anvayCoinTravel {
-  0%   { transform: translateX(0px) translateY(0px); }
-  25%  { transform: translateX(42px) translateY(-6px); }
-  50%  { transform: translateX(84px) translateY(0px); }
-  75%  { transform: translateX(126px) translateY(-5px); }
-  100% { transform: translateX(156px) translateY(0px); }
-}
-
-@keyframes anvayShadowTravel {
-  0%   { transform: translateX(0px) scaleX(1); }
-  25%  { transform: translateX(42px) scaleX(0.84); }
-  50%  { transform: translateX(84px) scaleX(1); }
-  75%  { transform: translateX(126px) scaleX(0.86); }
-  100% { transform: translateX(156px) scaleX(1); }
-}
-
-@keyframes anvayCoinRollSpin {
-  0%   { transform: rotateZ(0deg) rotateY(0deg); }
-  50%  { transform: rotateZ(180deg) rotateY(180deg); }
-  100% { transform: rotateZ(360deg) rotateY(360deg); }
-}
-
-@keyframes anvayRailFill {
-  from { width: 0%; }
-  to   { width: 100%; }
-}
-
-.coin-countdown-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  background: #ffffff;
-  border: 1px solid #cce3d4;
-  color: var(--anvay-dark);
-  padding: 0.4rem 0.95rem;
-  border-radius: 999px;
-  font-size: 0.88rem;
-  font-weight: 700;
-  box-shadow: var(--anvay-shadow-sm);
+.modal-content {
+  border-radius: 1rem;
+  border: none;
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.25);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -944,9 +829,6 @@ html, body {
   }
   .chatbot-messages {
     height: min(46vh, 260px);
-  }
-  .coin-roll-stage {
-    width: 210px;
   }
   .table td, .table th {
     font-size: 0.85rem;

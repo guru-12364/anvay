@@ -1,19 +1,19 @@
 {% extends 'base.html' %}
 
-{% block title %}Razorpay Payment Gateway — Anvay{% endblock %}
+{% block title %}Razorpay Secure Checkout — Anvay{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center py-2">
-  <div class="col-lg-9">
-    <div class="card-anvay overflow-hidden shadow-lg border-0">
-      <div class="p-4 text-white d-flex flex-wrap justify-content-between align-items-center gap-3" style="background: linear-gradient(135deg, #0b2545 0%, #1b4332 100%);">
+  <div class="col-lg-8">
+    <div class="card-anvay overflow-hidden shadow-sm mb-4">
+      <div class="p-4 text-white d-flex flex-wrap justify-content-between align-items-center gap-3" style="background: linear-gradient(135deg, #143628 0%, #2d6a4f 100%);">
         <div>
           <div class="d-flex align-items-center gap-2 mb-1">
             <i class="bi bi-shield-lock-fill fs-4 text-warning"></i>
             <h4 class="mb-0 fw-bold">Razorpay Secure Checkout</h4>
             {% if not gateway_order.simulated %}
               {% if gateway_order.is_live_mode %}
-                <span class="badge bg-danger">LIVE MODE (REAL PAYMENTS)</span>
+                <span class="badge bg-danger">LIVE MODE</span>
               {% else %}
                 <span class="badge bg-success">RAZORPAY TEST MODE</span>
               {% endif %}
@@ -35,213 +35,193 @@
       {% if gateway_error %}
         <div class="alert alert-warning m-3 mb-0 small">
           <i class="bi bi-exclamation-triangle me-1"></i>
-          Razorpay API returned an error (<code>{{ gateway_error }}</code>). Switched safely to interactive Test Simulator so you can complete checkout.
+          Razorpay API returned an error (<code>{{ gateway_error }}</code>). Interactive Test Simulator is ready so you can complete checkout.
         </div>
       {% endif %}
 
       <div class="p-4">
-        <div class="row g-4">
-          <div class="col-md-5 border-md-end">
-            <h6 class="text-uppercase text-muted small fw-bold mb-3">Order Summary</h6>
-            <p class="fw-semibold mb-2">{{ summary_label }}</p>
-            <ul class="list-group list-group-flush small mb-3">
+        <div class="card border rounded-3 mb-4 bg-light bg-opacity-50">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="text-uppercase text-muted small fw-bold mb-0">Order Breakdown</h6>
+              <span class="small text-muted">{{ summary_label }}</span>
+            </div>
+            <ul class="list-group list-group-flush small mb-2">
               {% for item in items %}
-                <li class="list-group-item px-0 d-flex justify-content-between">
+                <li class="list-group-item bg-transparent px-0 d-flex justify-content-between">
                   <span>{{ item.product.p_name }} &times; {{ item.quantity }}</span>
                   <span class="fw-semibold">₹{{ item.line_total }}</span>
                 </li>
               {% endfor %}
+              <li class="list-group-item bg-transparent px-0 d-flex justify-content-between fw-bold fs-6 text-success">
+                <span>Total Payable</span>
+                <span>₹{{ total_rupees }}</span>
+              </li>
             </ul>
-            <div class="p-3 rounded-3 bg-light small">
-              <div><strong>Customer:</strong> {{ customer.c_name }}</div>
-              <div><strong>Email:</strong> {{ customer.c_email }}</div>
-              <div><strong>Phone:</strong> {{ customer.c_phone }}</div>
-              <div class="text-muted mt-1">{{ customer.c_addrs }}</div>
-            </div>
-            <div class="mt-3">
-              <a href="{% if order_id %}{% url 'order_detail' order_id %}{% else %}{% url 'checkout' %}{% endif %}" class="btn btn-sm btn-outline-secondary">
-                <i class="bi bi-arrow-left me-1"></i>Cancel &amp; Return
-              </a>
+            <div class="small text-muted">
+              <strong>Customer:</strong> {{ customer.c_name }} &bull;
+              {{ customer.c_email }} &bull;
+              {{ customer.c_phone }}
+              <div class="mt-1"><i class="bi bi-geo-alt me-1"></i>{{ customer.c_addrs }}</div>
             </div>
           </div>
+        </div>
 
-          <div class="col-md-7">
-            {% if not gateway_order.simulated %}
-              <div class="text-center py-3">
-                <div class="mb-3">
-                  <span class="badge bg-success-subtle text-success px-3 py-2">Official Razorpay Hosted Checkout</span>
-                </div>
-                {% if auto_redirect_hosted %}
-                  <div class="coin-roll-box mb-3" id="coinRedirectStage">
-                    <div class="coin-roll-stage" aria-hidden="true">
-                      <div class="coin-ground-shadow"></div>
-                      <div class="coin-mover">
-                        <div class="anvay-gold-coin">₹</div>
-                      </div>
-                      <div class="coin-roll-rail">
-                        <div class="coin-roll-fill"></div>
-                      </div>
-                    </div>
-                    <h5 class="fw-bold mb-1">Connecting to Razorpay Secure Gateway...</h5>
-                    <div class="my-2">
-                      <span class="coin-countdown-pill">
-                        <i class="bi bi-clock-history text-success"></i>
-                        Opening Razorpay Checkout in <span id="rzpCountdownSec" class="text-success">2</span> seconds...
-                      </span>
-                    </div>
-                    <p class="small text-muted mb-0">
-                      Launching the official Razorpay Checkout modal (UPI, Cards, Net Banking, Wallets) right over this page with automatic redirect on completion.
-                    </p>
-                  </div>
-                {% else %}
-                  <h5 class="fw-bold mb-2">Choose Razorpay Checkout Option</h5>
-                  <p class="small text-muted mb-4">
-                    Open Razorpay Checkout directly or continue via Razorpay's hosted payment link.
-                  </p>
-                {% endif %}
-                <div class="d-grid gap-2">
-                  <button type="button" id="launchLiveRazorpayBtn" class="btn btn-anvay btn-lg w-100">
-                    <i class="bi bi-credit-card-2-front me-2"></i>Open Razorpay Checkout Modal (All Methods)
-                  </button>
-                  <form method="post" id="rzpHostedRedirectForm" action="https://api.razorpay.com/v1/checkout/embedded">
-                    <input type="hidden" name="key_id" value="{{ gateway_order.key_id }}">
-                    <input type="hidden" name="amount" value="{{ gateway_order.amount }}">
-                    <input type="hidden" name="order_id" value="{{ gateway_order.razorpay_order_id }}">
-                    <input type="hidden" name="name" value="Anvay Nursery &amp; Gardens">
-                    <input type="hidden" name="description" value="{{ summary_label }}">
-                    <input type="hidden" name="prefill[name]" value="{{ customer.c_name }}">
-                    <input type="hidden" name="prefill[email]" value="{{ customer.c_email }}">
-                    <input type="hidden" name="prefill[contact]" value="{{ prefill_contact }}">
-                    <input type="hidden" name="callback_url" value="{{ callback_url }}">
-                    <input type="hidden" name="cancel_url" value="{{ cancel_url }}">
-                    <button type="submit" class="btn btn-outline-primary w-100">
-                      <i class="bi bi-box-arrow-up-right me-2"></i>Or Open Razorpay Hosted Full Page
-                    </button>
-                  </form>
-                  <a href="{% if order_id %}{% url 'razorpay_payment_link_order' order_id %}{% else %}{% url 'razorpay_payment_link' %}{% endif %}" class="btn btn-outline-success">
-                    <i class="bi bi-link-45deg me-1"></i>Pay via Razorpay Payment Link (rzp.io)
-                  </a>
-                  {% if not gateway_order.is_live_mode %}
-                    <a href="?method={{ selected_method }}&sim=1" class="btn btn-sm btn-outline-secondary">
-                      <i class="bi bi-sliders me-1"></i>Or Use Built-in Offline Test Simulator (UPI / Card / NetBanking)
-                    </a>
-                  {% endif %}
-                </div>
-                <div id="livePayError" class="alert alert-danger d-none mt-3 small"></div>
-                {% if not gateway_order.is_live_mode %}
-                  <div class="alert alert-light border text-start small mt-3 mb-0">
-                    <div class="fw-bold text-success mb-1"><i class="bi bi-info-circle me-1"></i>Razorpay Test Mode Tips (No Real Money / No SMS OTP)</div>
-                    <ul class="mb-0 ps-3 text-muted">
-                      <li><strong>Fastest (1 click):</strong> Choose <strong>Netbanking &rarr; HDFC / SBI</strong> and click <strong>Success</strong>.</li>
-                      <li><strong>UPI:</strong> Don't scan the Test QR — click <strong>UPI ID / Number</strong> and enter <code>success@razorpay</code>.</li>
-                      <li><strong>Card:</strong> Use <code>4111 1111 1111 1111</code>, expiry <code>12/29</code>, CVV <code>123</code>, OTP <code>123456</code>.</li>
-                    </ul>
-                  </div>
-                {% endif %}
+        <h6 class="fw-bold mb-3">Select Payment Method</h6>
+        <div class="row g-3 mb-4" id="methodCards">
+          <div class="col-4">
+            <label class="card method-card p-3 h-100 {% if selected_method != 'Card' and selected_method != 'NetBanking' %}border-success{% endif %}" data-method="UPI">
+              <input class="form-check-input d-none" type="radio" name="method_choice" value="UPI" {% if selected_method != 'Card' and selected_method != 'NetBanking' %}checked{% endif %}>
+              <div class="text-center">
+                <i class="bi bi-qr-code-scan fs-3 text-success"></i>
+                <div class="fw-semibold mt-1">UPI</div>
+                <small class="text-muted">GPay / PhonePe</small>
               </div>
+            </label>
+          </div>
+          <div class="col-4">
+            <label class="card method-card p-3 h-100 {% if selected_method == 'Card' %}border-success{% endif %}" data-method="Card">
+              <input class="form-check-input d-none" type="radio" name="method_choice" value="Card" {% if selected_method == 'Card' %}checked{% endif %}>
+              <div class="text-center">
+                <i class="bi bi-credit-card fs-3 text-success"></i>
+                <div class="fw-semibold mt-1">Card</div>
+                <small class="text-muted">Visa / RuPay</small>
+              </div>
+            </label>
+          </div>
+          <div class="col-4">
+            <label class="card method-card p-3 h-100 {% if selected_method == 'NetBanking' %}border-success{% endif %}" data-method="NetBanking">
+              <input class="form-check-input d-none" type="radio" name="method_choice" value="NetBanking" {% if selected_method == 'NetBanking' %}checked{% endif %}>
+              <div class="text-center">
+                <i class="bi bi-bank fs-3 text-success"></i>
+                <div class="fw-semibold mt-1">Net Banking</div>
+                <small class="text-muted">HDFC / SBI / ICICI</small>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <form method="post" id="paymentVerifyForm">
+          {% csrf_token %}
+          <input type="hidden" name="pay_method" id="verifyMethod" value="{% if selected_method == 'Card' or selected_method == 'NetBanking' %}{{ selected_method }}{% else %}UPI{% endif %}">
+          <input type="hidden" name="method_detail" id="verifyMethodDetail" value="">
+          <input type="hidden" name="razorpay_payment_id" id="rzpPaymentId">
+          <input type="hidden" name="razorpay_order_id" id="rzpOrderId" value="{{ gateway_order.razorpay_order_id }}">
+          <input type="hidden" name="razorpay_signature" id="rzpSignature">
+          <input type="hidden" name="is_simulated" id="isSimulated" value="{% if gateway_order.simulated %}true{% else %}false{% endif %}">
+
+          <div class="d-grid gap-2">
+            {% if not gateway_order.simulated %}
+              <button type="button" id="rzpLiveBtn" class="btn btn-anvay btn-lg">
+                <i class="bi bi-shield-check me-2"></i>Pay ₹{{ total_rupees }} with Razorpay
+              </button>
+              {% if not gateway_order.is_live_mode %}
+                <button type="button" id="openSimModalBtn" class="btn btn-outline-anvay">
+                  <i class="bi bi-wallet2 me-2"></i>Pay ₹{{ total_rupees }} (Interactive Test Checkout)
+                </button>
+              {% endif %}
             {% else %}
-              <form method="post" id="simGatewayForm">
-                {% csrf_token %}
-                <input type="hidden" name="razorpay_order_id" value="{{ gateway_order.razorpay_order_id }}">
-                <input type="hidden" name="razorpay_payment_id" value="">
-                <input type="hidden" name="is_simulated" value="true">
-                <input type="hidden" name="pay_method" id="gwPayMethod" value="{{ selected_method }}">
-                <input type="hidden" name="method_detail" id="gwMethodDetail" value="">
-
-                <ul class="nav nav-pills nav-fill mb-3 bg-light p-1 rounded-3">
-                  <li class="nav-item">
-                    <button type="button" class="nav-link gw-tab {% if selected_method == 'UPI' %}active{% endif %}" data-method="UPI">
-                      <i class="bi bi-qr-code-scan me-1"></i>UPI / QR
-                    </button>
-                  </li>
-                  <li class="nav-item">
-                    <button type="button" class="nav-link gw-tab {% if selected_method == 'Card' %}active{% endif %}" data-method="Card">
-                      <i class="bi bi-credit-card me-1"></i>Card
-                    </button>
-                  </li>
-                  <li class="nav-item">
-                    <button type="button" class="nav-link gw-tab {% if selected_method == 'NetBanking' %}active{% endif %}" data-method="NetBanking">
-                      <i class="bi bi-bank me-1"></i>Net Banking
-                    </button>
-                  </li>
-                </ul>
-
-                <div id="gwPanel_UPI" class="gw-panel {% if selected_method != 'UPI' %}d-none{% endif %}">
-                  <div class="row g-3 align-items-center mb-3">
-                    <div class="col-sm-5 text-center">
-                      <img src="{{ upi_qr_uri }}" alt="UPI QR Code" class="img-fluid border rounded-3 p-1 bg-white" style="max-width:140px;">
-                      <div class="small text-muted mt-1">Test Mode Preview QR<br><span class="text-danger">(Not for real GPay/PhonePe)</span></div>
-                    </div>
-                    <div class="col-sm-7">
-                      <label class="form-label fw-semibold">Or Enter UPI ID / VPA</label>
-                      <input type="text" id="gwUpiInput" class="form-control mb-2" maxlength="76" pattern="[A-Za-z0-9._-]{2,50}@[A-Za-z]{2,25}" value="success@razorpay" placeholder="yourname@okicici">
-                      <div class="d-flex flex-wrap gap-1">
-                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('gwUpiInput').value='success@razorpay'">success@razorpay</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('gwUpiInput').value='failure@razorpay'">failure@razorpay</button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div id="gwPanel_Card" class="gw-panel {% if selected_method != 'Card' %}d-none{% endif %}">
-                  <div class="mb-2">
-                    <label class="form-label fw-semibold">Card Number</label>
-                    <input type="text" id="gwCardNo" class="form-control" value="4111 1111 1111 1111" maxlength="19">
-                  </div>
-                  <div class="row g-2 mb-3">
-                    <div class="col-6">
-                      <label class="form-label fw-semibold">Expiry (MM/YY)</label>
-                      <input type="text" id="gwCardExp" class="form-control" value="12/29" maxlength="5">
-                    </div>
-                    <div class="col-6">
-                      <label class="form-label fw-semibold">CVV</label>
-                      <input type="password" id="gwCardCvv" class="form-control" value="123" maxlength="4">
-                    </div>
-                  </div>
-                </div>
-
-                <div id="gwPanel_NetBanking" class="gw-panel {% if selected_method != 'NetBanking' %}d-none{% endif %}">
-                  <label class="form-label fw-semibold">Choose Your Bank</label>
-                  <select id="gwBank" class="form-select mb-3">
-                    <option value="HDFC Bank">HDFC Bank</option>
-                    <option value="State Bank of India">State Bank of India (SBI)</option>
-                    <option value="ICICI Bank">ICICI Bank</option>
-                    <option value="Axis Bank">Axis Bank</option>
-                    <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
-                  </select>
-                </div>
-
-                <div id="gwError" class="alert alert-danger d-none small py-2"></div>
-
-                <div id="simCoinStage" class="coin-roll-box text-center d-none mb-3">
-                  <div class="coin-roll-stage" aria-hidden="true">
-                    <div class="coin-ground-shadow fast"></div>
-                    <div class="coin-mover fast">
-                      <div class="anvay-gold-coin">₹</div>
-                    </div>
-                    <div class="coin-roll-rail">
-                      <div class="coin-roll-fill fast"></div>
-                    </div>
-                  </div>
-                  <h6 class="fw-bold mb-1">Authorizing Payment...</h6>
-                  <span class="coin-countdown-pill">
-                    <i class="bi bi-clock-history text-success"></i>
-                    Redirecting to Receipt in <span id="simCountdownSec" class="text-success">2</span> seconds...
-                  </span>
-                </div>
-
-                <div class="d-grid gap-2 mt-3" id="simSubmitWrap">
-                  <button type="submit" class="btn btn-anvay btn-lg">
-                    <i class="bi bi-check-circle me-2"></i>Authorize &amp; Pay ₹{{ total_rupees }}
-                  </button>
-                </div>
-                <div class="mt-3 p-2 rounded-3 bg-light border small text-muted">
-                  <i class="bi bi-info-circle text-success me-1"></i>
-                  <strong>Simulator Active:</strong> No Razorpay API keys are configured yet. To launch official Razorpay Checkout (<code>checkout.razorpay.com</code>), add your <code>rzp_test_...</code> keys in <code>.env</code> or <strong>Admin &rarr; Razorpay</strong>.
-                </div>
-              </form>
+              <button type="button" id="openSimModalBtn" class="btn btn-anvay btn-lg">
+                <i class="bi bi-wallet2 me-2"></i>Pay ₹{{ total_rupees }} (Interactive Test Checkout)
+              </button>
             {% endif %}
           </div>
+        </form>
+
+        <div id="rzpErrorAlert" class="alert alert-danger d-none mt-3 small"></div>
+
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <a href="{% if order_id %}{% url 'order_detail' order_id %}{% else %}{% url 'checkout' %}{% endif %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Cancel &amp; Return
+          </a>
+          <span class="small text-muted"><i class="bi bi-lock-fill text-success me-1"></i>256-bit Encrypted Payment</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Simulated Razorpay-Style Payment Modal (Matching UdyamNari Checkout Flow) -->
+<div class="modal fade" id="simPaymentModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg overflow-hidden">
+      <div class="modal-header text-white border-0" style="background: linear-gradient(135deg, #143628 0%, #2d6a4f 100%);">
+        <div>
+          <h5 class="modal-title fw-bold mb-0"><i class="bi bi-shield-lock-fill me-2 text-warning"></i>Anvay Secure Pay</h5>
+          <small class="opacity-75">Razorpay Test Simulator &bull; <span id="modalAmountDisplay">₹{{ total_rupees }}</span></small>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+          <span class="small text-muted">Order Ref: <code>{{ gateway_order.razorpay_order_id }}</code></span>
+          <span class="badge bg-success-subtle text-success">TEST MODE</span>
+        </div>
+
+        <ul class="nav nav-pills nav-fill mb-3 bg-light p-1 rounded-3" id="simMethodTabs">
+          <li class="nav-item">
+            <button type="button" class="nav-link active" data-sim-method="UPI"><i class="bi bi-qr-code-scan me-1"></i>UPI / QR</button>
+          </li>
+          <li class="nav-item">
+            <button type="button" class="nav-link" data-sim-method="Card"><i class="bi bi-credit-card me-1"></i>Card</button>
+          </li>
+          <li class="nav-item">
+            <button type="button" class="nav-link" data-sim-method="NetBanking"><i class="bi bi-bank me-1"></i>Net Banking</button>
+          </li>
+        </ul>
+
+        <div id="simErrorAlert" class="alert alert-danger d-none small py-2"></div>
+
+        <div id="simPaneUPI" class="sim-pane">
+          <div class="row g-3 align-items-center mb-2">
+            <div class="col-5 text-center">
+              <img src="{{ upi_qr_uri }}" alt="UPI QR Code" class="img-fluid border rounded-3 p-1 bg-white" style="max-width:128px;">
+              <div class="small text-muted mt-1">Test Mode QR</div>
+            </div>
+            <div class="col-7">
+              <label class="form-label small fw-semibold">UPI ID / VPA</label>
+              <input type="text" id="simUpiId" class="form-control mb-2" maxlength="76" value="success@razorpay" placeholder="customer@upi">
+              <div class="d-flex flex-wrap gap-1">
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('simUpiId').value='success@razorpay'">success@razorpay</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('simUpiId').value='failure@razorpay'">failure@razorpay</button>
+              </div>
+            </div>
+          </div>
+          <div class="small text-muted">Use <code>success@razorpay</code> or any valid UPI ID for instant confirmation.</div>
+        </div>
+
+        <div id="simPaneCard" class="sim-pane d-none">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Card Number</label>
+            <input type="text" id="simCardNo" class="form-control" maxlength="19" value="4111 1111 1111 1111" placeholder="4111 1111 1111 1111">
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Expiry (MM/YY)</label>
+              <input type="text" id="simCardExp" class="form-control" maxlength="5" value="12/29" placeholder="MM/YY">
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">CVV</label>
+              <input type="password" id="simCardCvv" class="form-control" maxlength="4" value="123" placeholder="123">
+            </div>
+          </div>
+        </div>
+
+        <div id="simPaneNetBanking" class="sim-pane d-none">
+          <label class="form-label small fw-semibold">Select Bank</label>
+          <select id="simBankSelect" class="form-select">
+            <option value="HDFC Bank">HDFC Bank</option>
+            <option value="State Bank of India">State Bank of India (SBI)</option>
+            <option value="ICICI Bank">ICICI Bank</option>
+            <option value="Axis Bank">Axis Bank</option>
+            <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
+          </select>
+        </div>
+
+        <div class="d-grid mt-4">
+          <button type="button" id="simConfirmBtn" class="btn btn-anvay btn-lg">
+            Authorize &amp; Pay ₹{{ total_rupees }}
+          </button>
         </div>
       </div>
     </div>
@@ -252,158 +232,158 @@
 {% block extra_js %}
 {% if not gateway_order.simulated %}
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+{% endif %}
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  const errEl = document.getElementById('livePayError');
-  const openBtn = document.getElementById('launchLiveRazorpayBtn');
-  const hostedForm = document.getElementById('rzpHostedRedirectForm');
+  const verifyForm = document.getElementById('paymentVerifyForm');
+  const methodInput = document.getElementById('verifyMethod');
+  const methodDetailInput = document.getElementById('verifyMethodDetail');
+  const isSimulatedInput = document.getElementById('isSimulated');
+  const cards = document.querySelectorAll('.method-card');
+  const tabButtons = document.querySelectorAll('#simMethodTabs button');
+  const simErrorAlert = document.getElementById('simErrorAlert');
+  let selectedMethod = methodInput ? methodInput.value : 'UPI';
 
-  // Rolling-coin countdown (2s) before auto-launching Razorpay Checkout modal overlay
-  {% if auto_redirect_hosted %}
-  let remaining = 2;
-  const secEl = document.getElementById('rzpCountdownSec');
-  const timer = setInterval(() => {
-    remaining -= 1;
-    if (secEl) secEl.textContent = Math.max(remaining, 0);
-    if (remaining <= 0) {
-      clearInterval(timer);
-      if (window.Razorpay) {
-        openRazorpayModal();
-      } else if (hostedForm) {
-        hostedForm.submit();
-      }
-    }
-  }, 1000);
-  if (hostedForm) hostedForm.addEventListener('submit', () => clearInterval(timer));
-  if (openBtn) openBtn.addEventListener('click', () => clearInterval(timer));
-  {% endif %}
-
-  function openRazorpayModal() {
-    if (!window.Razorpay) {
-      if (errEl) {
-        errEl.textContent = 'Could not load Razorpay Checkout script (check internet connection or click Hosted Full Page).';
-        errEl.classList.remove('d-none');
-      }
-      return;
-    }
-    const rzp = new window.Razorpay({
-      key: "{{ gateway_order.key_id|escapejs }}",
-      amount: {{ gateway_order.amount }},
-      currency: "{{ gateway_order.currency|escapejs }}",
-      name: "Anvay Nursery & Gardens",
-      description: "{{ summary_label|escapejs }}",
-      order_id: "{{ gateway_order.razorpay_order_id|escapejs }}",
-      prefill: {
-        name: "{{ customer.c_name|escapejs }}",
-        email: "{{ customer.c_email|escapejs }}",
-        contact: "{{ prefill_contact|escapejs }}"
-      },
-      callback_url: "{{ callback_url|escapejs }}",
-      redirect: true,
-      theme: { color: "#1d573e" },
-      modal: {
-        ondismiss: function () {
-          const coinStage = document.getElementById('coinRedirectStage');
-          if (coinStage) coinStage.classList.add('d-none');
-        }
-      }
+  function syncMethod(method) {
+    selectedMethod = method;
+    if (methodInput) methodInput.value = method;
+    cards.forEach((c) => {
+      const radio = c.querySelector('input');
+      const active = c.dataset.method === method;
+      c.classList.toggle('border-success', active);
+      if (radio) radio.checked = active;
     });
-    rzp.on('payment.failed', (resp) => {
-      if (errEl) {
-        errEl.textContent = (resp.error && resp.error.description) || 'Payment failed.';
-        errEl.classList.remove('d-none');
-      }
+    tabButtons.forEach((b) => {
+      b.classList.toggle('active', b.dataset.simMethod === method);
     });
-    rzp.open();
+    document.querySelectorAll('.sim-pane').forEach((p) => p.classList.add('d-none'));
+    const activePane = document.getElementById('simPane' + method);
+    if (activePane) activePane.classList.remove('d-none');
+    if (simErrorAlert) simErrorAlert.classList.add('d-none');
   }
 
-  if (openBtn) openBtn.addEventListener('click', openRazorpayModal);
-});
-</script>
-{% else %}
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  const tabs = document.querySelectorAll('.gw-tab');
-  const panels = document.querySelectorAll('.gw-panel');
-  const methodInput = document.getElementById('gwPayMethod');
-  const detailInput = document.getElementById('gwMethodDetail');
-  const errBox = document.getElementById('gwError');
-  const form = document.getElementById('simGatewayForm');
+  cards.forEach((c) => {
+    c.addEventListener('click', () => syncMethod(c.dataset.method));
+  });
+  tabButtons.forEach((b) => {
+    b.addEventListener('click', () => syncMethod(b.dataset.simMethod));
+  });
+  syncMethod(selectedMethod);
 
-  tabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-      const m = tab.dataset.method;
-      methodInput.value = m;
-      tabs.forEach(t => t.classList.remove('active'));
-      tab.classList.add('active');
-      panels.forEach(p => p.classList.add('d-none'));
-      document.getElementById(`gwPanel_${m}`).classList.remove('d-none');
-      errBox.classList.add('d-none');
+  const openSimBtn = document.getElementById('openSimModalBtn');
+  if (openSimBtn) {
+    const simModalEl = document.getElementById('simPaymentModal');
+    const simModal = new bootstrap.Modal(simModalEl);
+    openSimBtn.addEventListener('click', () => {
+      syncMethod(selectedMethod);
+      simModal.show();
     });
-  });
 
-  form.addEventListener('submit', (e) => {
-    const m = methodInput.value;
-    errBox.classList.add('d-none');
-    if (m === 'UPI') {
-      const vpa = document.getElementById('gwUpiInput').value.trim();
-      if (!/^[A-Za-z0-9._-]{2,50}@[A-Za-z]{2,25}$/.test(vpa)) {
-        e.preventDefault();
-        errBox.textContent = 'Enter a valid UPI ID (e.g. success@razorpay or name@okicici).';
-        errBox.classList.remove('d-none');
-        return;
-      }
-      if (vpa.toLowerCase() === 'failure@razorpay') {
-        e.preventDefault();
-        errBox.textContent = 'Simulated UPI decline for failure@razorpay. Try success@razorpay.';
-        errBox.classList.remove('d-none');
-        return;
-      }
-      detailInput.value = `UPI (${vpa})`;
-    } else if (m === 'Card') {
-      const no = document.getElementById('gwCardNo').value.replace(/\s+/g, '');
-      const exp = document.getElementById('gwCardExp').value.trim();
-      const cvv = document.getElementById('gwCardCvv').value.trim();
-      const expMatch = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(exp);
-      let expValid = false;
-      if (expMatch) {
-        const expYear = 2000 + parseInt(expMatch[2], 10);
-        const expMonth = parseInt(expMatch[1], 10);
-        const now = new Date();
-        expValid = expYear > now.getFullYear() || (expYear === now.getFullYear() && expMonth >= now.getMonth() + 1);
-      }
-      if (!/^\d{13,19}$/.test(no) || !expValid || !/^\d{3,4}$/.test(cvv)) {
-        e.preventDefault();
-        errBox.textContent = 'Enter a 13-19 digit card number, a valid non-expired MM/YY, and 3-4 digit CVV.';
-        errBox.classList.remove('d-none');
-        return;
-      }
-      detailInput.value = `Card ending •••• ${no.slice(-4)}`;
-    } else {
-      const bank = document.getElementById('gwBank').value;
-      detailInput.value = `Net Banking (${bank})`;
-    }
-
-    const coinStage = document.getElementById('simCoinStage');
-    const submitWrap = document.getElementById('simSubmitWrap');
-    const simSecEl = document.getElementById('simCountdownSec');
-    if (coinStage && submitWrap && !form.dataset.coinDone) {
-      e.preventDefault();
-      form.dataset.coinDone = '1';
-      submitWrap.classList.add('d-none');
-      coinStage.classList.remove('d-none');
-      let rem = 2;
-      const t = setInterval(() => {
-        rem -= 1;
-        if (simSecEl) simSecEl.textContent = Math.max(rem, 0);
-        if (rem <= 0) {
-          clearInterval(t);
-          form.submit();
+    const simConfirmBtn = document.getElementById('simConfirmBtn');
+    simConfirmBtn.addEventListener('click', () => {
+      if (simErrorAlert) simErrorAlert.classList.add('d-none');
+      if (selectedMethod === 'UPI') {
+        const vpa = document.getElementById('simUpiId').value.trim();
+        if (!/^[A-Za-z0-9._-]{2,50}@[A-Za-z]{2,25}$/.test(vpa)) {
+          simErrorAlert.textContent = 'Enter a valid UPI ID (e.g. success@razorpay or name@okicici).';
+          simErrorAlert.classList.remove('d-none');
+          return;
         }
-      }, 1000);
-    }
-  });
+        if (vpa.toLowerCase() === 'failure@razorpay') {
+          simErrorAlert.textContent = 'Simulated UPI decline for failure@razorpay. Try success@razorpay.';
+          simErrorAlert.classList.remove('d-none');
+          return;
+        }
+        methodDetailInput.value = `UPI (${vpa})`;
+      } else if (selectedMethod === 'Card') {
+        const no = document.getElementById('simCardNo').value.replace(/\s+/g, '');
+        const exp = document.getElementById('simCardExp').value.trim();
+        const cvv = document.getElementById('simCardCvv').value.trim();
+        const expMatch = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(exp);
+        let expValid = false;
+        if (expMatch) {
+          const expYear = 2000 + parseInt(expMatch[2], 10);
+          const expMonth = parseInt(expMatch[1], 10);
+          const now = new Date();
+          expValid = expYear > now.getFullYear() || (expYear === now.getFullYear() && expMonth >= now.getMonth() + 1);
+        }
+        if (!/^\d{13,19}$/.test(no) || !expValid || !/^\d{3,4}$/.test(cvv)) {
+          simErrorAlert.textContent = 'Enter a 13-19 digit card number, a valid non-expired MM/YY, and 3-4 digit CVV.';
+          simErrorAlert.classList.remove('d-none');
+          return;
+        }
+        methodDetailInput.value = `Card ending •••• ${no.slice(-4)}`;
+      } else {
+        const bank = document.getElementById('simBankSelect').value;
+        methodDetailInput.value = `Net Banking (${bank})`;
+      }
+
+      isSimulatedInput.value = 'true';
+      document.getElementById('rzpPaymentId').value = 'pay_sim_' + Math.random().toString(36).slice(2, 12);
+      document.getElementById('rzpSignature').value = '';
+      simConfirmBtn.disabled = true;
+      simConfirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing Payment...';
+      verifyForm.submit();
+    });
+  }
+
+  {% if not gateway_order.simulated %}
+  const liveBtn = document.getElementById('rzpLiveBtn');
+  if (liveBtn) {
+    liveBtn.addEventListener('click', () => {
+      const errAlert = document.getElementById('rzpErrorAlert');
+      if (errAlert) errAlert.classList.add('d-none');
+      if (typeof Razorpay === 'undefined') {
+        if (errAlert) {
+          errAlert.textContent = 'Could not load Razorpay Checkout. Check internet connection or use Interactive Test Checkout.';
+          errAlert.classList.remove('d-none');
+        }
+        return;
+      }
+
+      const options = {
+        key: "{{ gateway_order.key_id|escapejs }}",
+        amount: {{ gateway_order.amount }},
+        currency: "{{ gateway_order.currency|escapejs }}",
+        name: "Anvay Nursery & Gardens",
+        description: "{{ summary_label|escapejs }}",
+        order_id: "{{ gateway_order.razorpay_order_id|escapejs }}",
+        prefill: {
+          name: "{{ customer.c_name|escapejs }}",
+          email: "{{ customer.c_email|escapejs }}",
+          contact: "{{ prefill_contact|escapejs }}"
+        },
+        theme: { color: "#1d573e" },
+        modal: {
+          ondismiss: function () {
+            if (errAlert) {
+              errAlert.textContent = 'Razorpay checkout was closed before completing payment.';
+              errAlert.classList.remove('d-none');
+            }
+          }
+        },
+        handler: function (response) {
+          isSimulatedInput.value = 'false';
+          methodDetailInput.value = `${selectedMethod} via Razorpay`;
+          document.getElementById('rzpPaymentId').value = response.razorpay_payment_id;
+          document.getElementById('rzpOrderId').value = response.razorpay_order_id;
+          document.getElementById('rzpSignature').value = response.razorpay_signature;
+          liveBtn.disabled = true;
+          liveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing Payment...';
+          verifyForm.submit();
+        }
+      };
+      const rzp = new Razorpay(options);
+      rzp.on('payment.failed', function (response) {
+        if (errAlert) {
+          errAlert.textContent = (response.error && response.error.description) || 'Payment failed.';
+          errAlert.classList.remove('d-none');
+        }
+      });
+      rzp.open();
+    });
+  }
+  {% endif %}
 });
 </script>
-{% endif %}
 {% endblock %}

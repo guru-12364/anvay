@@ -130,9 +130,9 @@ def _finalize_payment_atomic(
         if existing_metas:
             existing_payments = [m.payment for m in existing_metas]
             redirect_url = (
-                reverse('payment_verified_coin', args=[existing_payments[0].pay_id])
+                reverse('payment_receipt_html', args=[existing_payments[0].pay_id])
                 if len(existing_payments) == 1
-                else reverse('payment_verified_coin_multi')
+                else f"{reverse('customer_payments')}?placed=1"
             )
             return existing_payments, redirect_url
 
@@ -168,7 +168,7 @@ def _finalize_payment_atomic(
                 receipt_no=f'REC-{payment.pay_id:05d}-{secrets.token_hex(2).upper()}',
                 is_simulated=is_simulated,
             )
-        return [payment], reverse('payment_verified_coin', args=[payment.pay_id])
+        return [payment], reverse('payment_receipt_html', args=[payment.pay_id])
 
     raw_cart = cart_override if cart_override is not None else (request.session.get('cart', {}) if request else {})
     if not raw_cart:
@@ -232,9 +232,9 @@ def _finalize_payment_atomic(
         request.session.modified = True
 
     redirect_url = (
-        reverse('payment_verified_coin', args=[created_payments[0].pay_id])
+        reverse('payment_receipt_html', args=[created_payments[0].pay_id])
         if len(created_payments) == 1
-        else reverse('payment_verified_coin_multi')
+        else f"{reverse('customer_payments')}?placed=1"
     )
     return created_payments, redirect_url
 
@@ -320,15 +320,20 @@ def razorpay_gateway_page(request, o_id=None):
         method = request.POST.get('pay_method', selected_method)
         method_detail = request.POST.get('method_detail', '').strip()[:80]
         rzp_order_id = request.POST.get('razorpay_order_id', '').strip()
-        rzp_payment_id = (request.POST.get('razorpay_payment_id') or f'pay_sim_{secrets.token_hex(6)}').strip()
-        rzp_signature = request.POST.get('razorpay_signature', '').strip()
         is_simulated = request.POST.get('is_simulated', 'true').lower() != 'false'
+        rzp_payment_id = request.POST.get('razorpay_payment_id', '').strip()
+        if not rzp_payment_id and is_simulated:
+            rzp_payment_id = f'pay_sim_{secrets.token_hex(6)}'
+        rzp_signature = request.POST.get('razorpay_signature', '').strip()
 
         if is_simulated:
             err = _validate_simulated_method_detail(method, method_detail)
             if err:
                 messages.error(request, err)
                 return redirect(f"{request.path}?method={method if method in dict(PAYMENT_METHOD_CHOICES) else 'UPI'}")
+        elif not rzp_payment_id or not rzp_order_id or not rzp_signature:
+            messages.error(request, 'Razorpay payment was cancelled or incomplete.')
+            return redirect(f"{request.path}?method={method if method in dict(PAYMENT_METHOD_CHOICES) else 'UPI'}")
 
         try:
             _, redirect_url = _finalize_payment_atomic(
@@ -974,29 +979,11 @@ def _authorize_order_doc(request, order):
 
 @role_required('Customer')
 def payment_verified_coin_page(request, pay_id=None):
-    """Post-callback celebratory 3D Rolling Coin page redirecting to the Payment Receipt in 3 seconds."""
-    payment = None
+    """Redirect directly to the itemized Payment Receipt or Payments History (UdyamNari-style)."""
     if pay_id is not None:
-        payment = get_object_or_404(
-            Payment.objects.select_related('o_id', 'o_id__p_id', 'c_id', 'meta'),
-            pay_id=pay_id,
-            c_id=request.actor,
-        )
-        target_url = reverse('payment_receipt_html', args=[payment.pay_id])
-        target_label = 'Payment Receipt'
-    else:
-        target_url = f"{reverse('customer_payments')}?placed=1"
-        target_label = 'Payments History'
-
-    return render(
-        request,
-        'payment_app/payment_verified_coin.html',
-        {
-            'payment': payment,
-            'target_url': target_url,
-            'target_label': target_label,
-        },
-    )
+        payment = get_object_or_404(Payment, pay_id=pay_id, c_id=request.actor)
+        return redirect('payment_receipt_html', pay_id=payment.pay_id)
+    return redirect(f"{reverse('customer_payments')}?placed=1")
 
 
 @role_required('Customer', 'Gardener', 'Admin')

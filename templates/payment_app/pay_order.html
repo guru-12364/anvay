@@ -12,38 +12,23 @@
 
       <div class="row g-2 mb-4">
         <div class="col-4">
-          <label class="card p-2 text-center border-success">
+          <label class="card method-card p-2 text-center border-success">
             <input type="radio" name="pay_method" value="UPI" checked> <strong>UPI</strong>
           </label>
         </div>
         <div class="col-4">
-          <label class="card p-2 text-center">
+          <label class="card method-card p-2 text-center">
             <input type="radio" name="pay_method" value="Card"> <strong>Card</strong>
           </label>
         </div>
         <div class="col-4">
-          <label class="card p-2 text-center">
+          <label class="card method-card p-2 text-center">
             <input type="radio" name="pay_method" value="NetBanking"> <strong>Net Banking</strong>
           </label>
         </div>
       </div>
 
-      <div id="payOrderCoinStage" class="coin-roll-box text-center d-none mb-3">
-        <div class="coin-roll-stage" aria-hidden="true">
-          <div class="coin-ground-shadow fast"></div>
-          <div class="coin-mover fast">
-            <div class="anvay-gold-coin">₹</div>
-          </div>
-          <div class="coin-roll-rail">
-            <div class="coin-roll-fill fast"></div>
-          </div>
-        </div>
-        <h6 class="fw-bold mb-1">Connecting to Razorpay Gateway...</h6>
-        <span class="coin-countdown-pill">
-          <i class="bi bi-clock-history text-success"></i>
-          Redirecting in <span id="payOrderCountdownSec" class="text-success">2</span> seconds...
-        </span>
-      </div>
+      <div id="rzpErrorAlert" class="alert alert-danger d-none mb-3 small"></div>
 
       <button type="button" id="anvayPayNowBtn" class="btn btn-anvay btn-lg w-100">
         <i class="bi bi-shield-lock me-2"></i>Pay ₹{{ order.o_total_amt }}
